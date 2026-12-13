@@ -67,7 +67,12 @@ const rpc=async(fn,body)=>{const r=await fetch(API.url+'/rest/v1/rpc/'+fn,{metho
 const testN=m=>m==='final'?100:Math.min(15,D.quiz[m].length);
 const passed=(st,m)=>st.best&&st.best[m]!=null&&st.best[m]/testN(m)>=.8;
 const ago=d=>{const s=(Date.now()-new Date(d))/1000;if(s<3600)return Math.max(1,Math.round(s/60))+' min';if(s<86400)return Math.round(s/3600)+' h';return Math.round(s/86400)+' días'};
-let ST=[],CL=[],QS=[],VIEW='res',FIL='';
+let ST=[],CL=[],QS=[],CE=[],VIEW='res',FIL='';
+const VURL=new URL('verificar.html',location.href).href.split('#')[0].split('?')[0];
+const vlink=c=>VURL+'?c='+encodeURIComponent(c);
+async function share(url,title,btn){try{if(navigator.share){await navigator.share({title,url});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);flash(btn,'Enlace copiado')}catch(e){flash(btn,'No se pudo copiar')}}
+function flash(b,t){if(!b)return;const o=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=o,1400)}
+async function copy(url,btn){try{await navigator.clipboard.writeText(url);flash(btn,'Copiado')}catch(e){flash(btn,'No se pudo copiar')}}
 const QIDX=()=>{const o={};for(const k in D.quiz)D.quiz[k].forEach((q,j)=>o[k+'-'+j]={m:+k,q:q[0],a:q[1][q[2]]});QS.forEach(q=>o['c'+q.id]={m:q.module,q:q.question,a:(q.options||[])[q.correct]});return o};
 async function boot(){
   if(T){try{await load();return}catch(e){if(String(e.message).includes('not_admin')){T=null;try{localStorage.removeItem(TK)}catch(_){}}else{$('app').innerHTML='<p class="err">No se pudo conectar. Recarga la página.</p>';return}}}
@@ -84,13 +89,13 @@ async function boot(){
     catch(err){const m=String(err.message);$('le').textContent=m.includes('bad_login')?'Contraseña incorrecta.':m.includes('pass_short')?'Mínimo 8 caracteres.':m.includes('admin_exists')?'Ya existe una contraseña de profesor.':'No se pudo conectar.'}};
 }
 async function load(){
-  [ST,CL,QS]=await Promise.all([rpc('tcp_admin_students2',{p_token:T}),rpc('tcp_admin_classes',{p_token:T}),rpc('tcp_admin_questions',{p_token:T})]);ST=ST.map(s=>({...s,state:s.state||{}}));
+  [ST,CL,QS,CE]=await Promise.all([rpc('tcp_admin_students2',{p_token:T}),rpc('tcp_admin_classes',{p_token:T}),rpc('tcp_admin_questions',{p_token:T}),rpc('tcp_admin_certs',{p_token:T}).catch(()=>[])]);ST=ST.map(s=>({...s,state:s.state||{}}));
   $('hdr').innerHTML=`<div class="row"><button class="btn w" id="rf">Actualizar</button><button class="btn w" id="pw">Contraseña</button><button class="btn w" id="lo">Salir</button></div>`;
   $('rf').onclick=load;$('lo').onclick=()=>{T=null;try{localStorage.removeItem(TK)}catch(_){}boot()};$('pw').onclick=changePw;
   show();
 }
-function show(){if(VIEW==='tur')turmas();else if(VIEW==='pre')preguntas();else draw()}
-const tabs=()=>`<div class="row" style="margin-bottom:16px">${[['res','Resumen'],['tur','Grupos ('+CL.length+')'],['pre','Preguntas ('+QS.filter(q=>q.active).length+' nuevas)']].map(([k,t])=>`<button class="btn ${VIEW===k?'':'gh'}" data-v="${k}">${t}</button>`).join('')}</div>`;
+function show(){if(VIEW==='cer')certs();else if(VIEW==='tur')turmas();else if(VIEW==='pre')preguntas();else draw()}
+const tabs=()=>`<div class="row" style="margin-bottom:16px">${[['res','Resumen'],['tur','Grupos ('+CL.length+')'],['pre','Preguntas ('+QS.filter(q=>q.active).length+' nuevas)'],['cer','Certificados ('+CE.length+')']].map(([k,t])=>`<button class="btn ${VIEW===k?'':'gh'}" data-v="${k}">${t}</button>`).join('')}</div>`;
 const bindTabs=()=>document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;show()});
 const cname=c=>(CL.find(x=>x.code===c)||{}).name||'';
 function stats(s){const st=s.state;return{videos:Object.values(st.seen||{}).filter(Boolean).length,mods:D.modules.filter(m=>passed(st,m.id)).length,sim:st.best&&st.best.final!=null?st.best.final:null,days:Object.keys(st.days||{}).length}}
@@ -116,10 +121,12 @@ function detail(u){
   const m=modal(`<h2>${esc(s.name)}</h2><p class="mut" style="margin-top:-6px">Usuario: <b>${esc(s.username)}</b> · registrado hace ${ago(s.created_at)} · ${s.xp} XP</p>
    ${D.modules.map((md,i)=>{const b=st.best&&st.best[md.id];const seen=md.videos.filter(v=>(st.seen||{})[v]).length;return `<div class="mrow"><div class="t"><span>M${md.id} · ${esc(md.title)}</span><span>${seen}/${md.videos.length} vídeos · prueba ${b==null?'—':b+'/'+testN(md.id)}</span></div><div class="bar"><i style="width:${b==null?0:Math.round(100*b/testN(md.id))}%;background:${passed(st,md.id)?'var(--ok)':MC[i]}"></i></div></div>`}).join('')}
    <p><b>Simulacro final:</b> ${x.sim==null?'no realizado':x.sim+'/100 '+(x.sim>=80?'(aprobado)':'(suspendido)')}</p>
+   ${(()=>{const c=CE.find(k=>k.username===u);return c?`<div class="card" style="padding:12px"><b>Certificado ${esc(c.code)}</b><div class="row" style="margin-top:8px"><button class="btn" id="dcc" style="min-height:38px">Copiar enlace</button><button class="btn gh" id="dcs" style="min-height:38px">Compartir</button><a class="btn gh" href="${esc(vlink(c.code))}" target="_blank" rel="noopener" style="min-height:38px;display:inline-grid;place-items:center;text-decoration:none">Abrir</a></div></div>`:''})()}
    <h3 style="margin-top:18px">Grupo</h3><div class="row" style="margin-top:8px"><select class="in-f" id="sc" style="flex:1"><option value="">Sin grupo</option>${CL.map(c=>`<option value="${esc(c.code)}" ${s.class_code===c.code?'selected':''}>${esc(c.name)}</option>`).join('')}</select><button class="btn" id="scb">Asignar</button></div>
    <h3 style="margin-top:18px">Restablecer contraseña</h3><div class="row" style="margin-top:8px"><input class="in-f" id="np" type="text" minlength="6" placeholder="Nueva contraseña (mín. 6)" style="flex:1" aria-label="Nueva contraseña"><button class="btn" id="rs">Guardar</button></div><p class="err" id="me"></p>
    <div class="row" style="justify-content:space-between;margin-top:8px"><button class="btn bad" id="dl">Eliminar alumno</button><button class="btn gh" id="cl">Cerrar</button></div>`);
   $('cl').onclick=()=>m.remove();
+  {const c=CE.find(k=>k.username===u);if(c){$('dcc').onclick=e=>copy(vlink(c.code),e.target);$('dcs').onclick=e=>share(vlink(c.code),'Certificado TCP Express de '+c.name,e.target)}}
   $('scb').onclick=async()=>{try{await rpc('tcp_admin_set_class',{p_token:T,p_user:u,p_code:$('sc').value});m.remove();load()}catch(e){$('me').textContent='No se pudo asignar.'}};
   $('rs').onclick=async()=>{const p=$('np').value;if(p.length<6){$('me').textContent='Mínimo 6 caracteres.';return}try{await rpc('tcp_admin_reset',{p_token:T,p_user:u,p_pass:p});$('me').style.color='var(--ok)';$('me').textContent='Contraseña cambiada. Dísela al alumno.'}catch(e){$('me').textContent='No se pudo cambiar.'}};
   $('dl').onclick=()=>{const b=$('dl');if(b.dataset.c){rpc('tcp_admin_delete',{p_token:T,p_user:u}).then(()=>{m.remove();load()}).catch(()=>{$('me').textContent='No se pudo eliminar.'})}else{b.dataset.c=1;b.textContent='Pulsa otra vez para eliminar definitivamente'}};
@@ -130,6 +137,15 @@ function turmas(){
   bindTabs();
   document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.cp);const t=b.textContent;b.textContent='Copiado';setTimeout(()=>b.textContent=t,1200)}catch(e){}});
   $('cf').onsubmit=async e=>{e.preventDefault();try{await rpc('tcp_admin_class_create',{p_token:T,p_name:$('cn').value});await load()}catch(err){$('ce2').textContent='No se pudo crear.'}};
+}
+function certs(){
+  $('app').innerHTML=tabs()+`<div class="card"><h2>Página de verificación</h2><p class="mut">Cualquier persona puede comprobar aquí si un certificado es auténtico escribiendo su código.</p>
+   <div class="row" style="margin-top:6px"><input class="in-f" value="${esc(VURL)}" readonly aria-label="Enlace de verificación" style="flex:1;min-width:220px"><button class="btn" id="vc">Copiar</button><button class="btn gh" id="vs">Compartir</button><a class="btn gh" href="${esc(VURL)}" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;text-decoration:none">Abrir</a></div></div>
+   <div class="card" style="margin-top:16px"><h2>Certificados emitidos</h2>${CE.length?`<div class="scroll"><table><thead><tr><th>Alumno</th><th>Nota</th><th>Fecha</th><th>Código</th><th>Enlace</th></tr></thead><tbody>${CE.map(c=>`<tr style="cursor:default"><td data-l="Alumno"><b>${esc(c.name)}</b><br><span class="mut">${esc(c.username)}</span></td><td data-l="Nota"><span class="pill" style="background:var(--ok)">${c.score}/100</span></td><td data-l="Fecha">${new Date(c.issued_at).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})}</td><td data-l="Código"><b style="letter-spacing:1px">${esc(c.code)}</b></td><td data-l="Enlace"><div class="row"><button class="btn" data-cc="${esc(c.code)}" style="min-height:38px">Copiar</button><button class="btn gh" data-sh="${esc(c.code)}" data-nm="${esc(c.name)}" style="min-height:38px">Compartir</button><a class="btn gh" href="${esc(vlink(c.code))}" target="_blank" rel="noopener" style="min-height:38px;display:inline-grid;place-items:center;text-decoration:none">Abrir</a></div></td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Aún no hay certificados. Se crean cuando un alumno aprueba el simulacro final y descarga su certificado.</p>'}</div>`;
+  bindTabs();
+  $('vc').onclick=e=>copy(VURL,e.target);$('vs').onclick=e=>share(VURL,'Verificar certificado TCP Express',e.target);
+  document.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>copy(vlink(b.dataset.cc),b));
+  document.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>share(vlink(b.dataset.sh),'Certificado TCP Express de '+b.dataset.nm,b));
 }
 let EDIT=null;
 function preguntas(){
