@@ -156,6 +156,9 @@ main{max-width:620px;margin:0 auto;padding:16px 16px calc(110px + var(--safe))}
 .modal{position:fixed;inset:0;z-index:30;background:rgba(10,20,30,.55);display:grid;place-items:center;padding:20px}
 .modal .box{background:var(--card);border-radius:24px;padding:22px;width:100%;max-width:420px}
 .modal h2{font-size:24px}
+body.auth #top,body.auth #nav{display:none}
+.auth-box{max-width:420px;margin:0 auto;padding-top:20px}
+.fl{display:block;font-weight:900;font-size:14px;margin-top:12px}.fl input{margin-top:6px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -168,7 +171,12 @@ let S={name:'',id:'',seen:{},best:{},known:{},days:{},xpDay:{},lastXp:0};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 try{const v1=JSON.parse(localStorage.getItem('tcpx-v1')||'null');if(v1&&v1.seen&&!Object.keys(S.seen).length)S.seen=v1.seen}catch(e){}
 if(!S.id)S.id=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let syncT=null;
+const rpc=async(fn,body)=>{const r=await fetch(RANK.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:RANK.key,Authorization:'Bearer '+RANK.key,'Content-Type':'application/json'},body:JSON.stringify(body||{})});const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}if(!r.ok)throw new Error((j&&j.message)||t||r.status);return j};
+const cloudState=()=>({seen:S.seen,best:S.best,known:S.known,days:S.days,xpDay:S.xpDay});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(S.token){clearTimeout(syncT);syncT=setTimeout(()=>rpc('tcp_save',{p_token:S.token,p_state:cloudState(),p_xp:xp()}).catch(()=>{}),1200)}};
+function merge(c){if(!c)return;const or=(a,b)=>{for(const k in b)if(b[k])a[k]=b[k]};S.seen=S.seen||{};or(S.seen,c.seen||{});S.known=S.known||{};or(S.known,c.known||{});S.days=S.days||{};or(S.days,c.days||{});
+ for(const k in c.best||{})S.best[k]=Math.max(S.best[k]??-1,c.best[k]);for(const k in c.xpDay||{})S.xpDay[k]=Math.max(S.xpDay[k]||0,c.xpDay[k])}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MC=['#1cb0f6','#ff9600','#00b8a0','#ff5c8a','#6c63ff'],MD=['#1899d6','#d97f00','#009a86','#d9466f','#544bd6'];
@@ -205,7 +213,9 @@ function inicio(){
    <div class="kpis" style="margin-top:14px"><div class="kpi"><b style="color:var(--sky)">${seen}/${D.videos.length}</b><span>vídeos</span></div><div class="kpi"><b style="color:var(--ok)">${pm}/${D.modules.length}</b><span>módulos</span></div><div class="kpi"><b style="color:#ff9600">${streak()}</b><span>días de racha</span></div></div>
    <h2 class="sec-t">Medallas</h2><p class="mut" style="margin:0 0 12px">${BADGES.filter(b=>b[2]()).length} de ${BADGES.length} conseguidas</p>
    <div class="badges">${BADGES.map(b=>`<div class="bdg ${b[2]()?'':'off'}"><div class="md" style="background:${b[3]}"><svg viewBox="0 0 24 24"><path fill="#fff" d="${b[4]}"/></svg></div>${b[0]}<div class="mut" style="font-weight:700;font-size:11.5px">${b[1]}</div></div>`).join('')}</div>
-   ${passed('final')?`<button class="btn sun" id="cert" style="margin-top:24px">Descargar mi certificado</button>`:''}`;
+   ${passed('final')?`<button class="btn sun" id="cert" style="margin-top:24px">Descargar mi certificado</button>`:''}
+   <div class="card" style="margin-top:26px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>${esc(S.name)}</b><div class="mut" style="font-size:14px">Usuario: ${esc(S.user)} · progreso guardado en la nube</div></div><button class="chip" id="out">Salir</button></div>`;
+  $('out').onclick=logout;
   $('cont').onclick=()=>nv?go('clase-'+nv.id):go('prueba-final');
   if($('cert'))$('cert').onclick=cert;
 }
@@ -305,21 +315,15 @@ function glosario(){
 }
 async function ranking(){
   const avc=s=>MC[[...s].reduce((a,c)=>a+c.charCodeAt(0),0)%5];
-  $('app').innerHTML=`<h1 style="font-size:26px">Ranking</h1><p class="mut" style="margin:4px 0 12px">Los alumnos con más XP. Sube estudiando: vídeos, pruebas y tarjetas.</p><div id="rl"><p class="mut">Cargando…</p></div>${S.name?'':'<button class="btn" id="nm">Poner mi nombre para aparecer</button>'}`;
-  if($('nm'))$('nm').onclick=()=>askName(ranking);
+  $('app').innerHTML=`<h1 style="font-size:26px">Ranking</h1><p class="mut" style="margin:4px 0 12px">Los alumnos con más XP. Sube estudiando: vídeos, pruebas y tarjetas.</p><div id="rl"><p class="mut">Cargando…</p></div>`;
   let rows=null;
-  if(RANK.url.startsWith('http')){try{await pushRank();const r=await fetch(RANK.url+'/rest/v1/tcp_ranking?select=id,name,xp&order=xp.desc&limit=50',{headers:{apikey:RANK.key,Authorization:'Bearer '+RANK.key}});if(r.ok)rows=await r.json()}catch(e){}}
-  if(!rows){rows=[{id:S.id,name:S.name||'Tú',xp:xp()}];$('rl').insertAdjacentHTML('beforebegin','<div class="card mut" style="margin:0 0 10px">El ranking compartido no está disponible ahora. Se muestra solo tu puntuación.</div>')}
-  if(!rows.some(r=>r.id===S.id))rows.push({id:S.id,name:S.name||'Tú',xp:xp()});
+  try{clearTimeout(syncT);await rpc('tcp_save',{p_token:S.token,p_state:cloudState(),p_xp:xp()});rows=(await rpc('tcp_leaderboard')).map(r=>({id:r.username,name:r.name,xp:r.xp}))}catch(e){}
+  if(!rows){rows=[{id:S.user,name:S.name||'Tú',xp:xp()}];$('rl').insertAdjacentHTML('beforebegin','<div class="card mut" style="margin:0 0 10px">El ranking compartido no está disponible ahora. Se muestra solo tu puntuación.</div>')}
+  if(!rows.some(r=>r.id===S.user))rows.push({id:S.user,name:S.name||'Tú',xp:xp()});
   rows.sort((a,b)=>b.xp-a.xp);
-  $('rl').innerHTML=rows.map((r,i)=>`<div class="rk ${r.id===S.id?'me':''}"><span class="pos" style="${i<3?'color:'+['#ffc800','#9aa8b6','#cd7f32'][i]:''}">${i+1}</span><span class="av" style="background:${avc(r.name||'?')}">${esc((r.name||'?')[0].toUpperCase())}</span><span class="nm">${esc(r.name||'Alumno')}${r.id===S.id?' (tú)':''}</span><span class="xp">${r.xp} XP</span></div>`).join('');
+  $('rl').innerHTML=rows.map((r,i)=>`<div class="rk ${r.id===S.user?'me':''}"><span class="pos" style="${i<3?'color:'+['#ffc800','#9aa8b6','#cd7f32'][i]:''}">${i+1}</span><span class="av" style="background:${avc(r.name||'?')}">${esc((r.name||'?')[0].toUpperCase())}</span><span class="nm">${esc(r.name||'Alumno')}${r.id===S.user?' (tú)':''}</span><span class="xp">${r.xp} XP</span></div>`).join('');
 }
-let pushT=0;
-async function pushRank(){
-  if(!RANK.url.startsWith('http')||!S.name)return;
-  if(Date.now()-pushT<3000)return;pushT=Date.now();
-  try{await fetch(RANK.url+'/rest/v1/tcp_ranking?on_conflict=id',{method:'POST',headers:{apikey:RANK.key,Authorization:'Bearer '+RANK.key,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({id:S.id,name:S.name.slice(0,30),xp:xp()})})}catch(e){}
-}
+async function pushRank(){}
 function askName(after){
   const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<form class="box" id="nf"><h2>¿Cómo te llamas?</h2><p class="mut">Tu nombre aparece en el ranking y en tu certificado.</p><input class="search" id="ni" maxlength="30" autocomplete="name" placeholder="Nombre y apellido" value="${esc(S.name)}" required><button class="btn" type="submit">Guardar</button>${S.name?'':'<button class="btn ghost" type="button" id="nlater">Más tarde</button>'}</form>`;
@@ -363,9 +367,33 @@ function route(){
   top();scrollTo(0,0);
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
-addEventListener('hashchange',route);
-S.lastXp=S.lastXp||xp();save();route();
-if(!S.name&&!S.asked)setTimeout(()=>askName(()=>route()),600);
+addEventListener('hashchange',()=>{if(S.token)route()});
+function logout(){S={name:'',id:S.id,seen:{},best:{},known:{},days:{},xpDay:{},lastXp:0};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}authScreen()}
+function authScreen(mode){
+  mode=mode||'in';document.body.classList.add('auth');
+  $('app').innerHTML=`<div class="auth-box"><svg viewBox="0 0 32 32" style="width:76px;height:76px;display:block;margin:10px auto 0"><circle cx="16" cy="16" r="16" fill="#1cb0f6"/><path d="M7 18l18-7-6 13-3-5-9-1z" fill="#fff"/></svg>
+   <h1 style="text-align:center;font-size:30px;margin-top:14px">TCP Express</h1><p class="mut" style="text-align:center;margin:6px 0 18px">Prepara el examen de Tripulante de Cabina de Pasajeros</p>
+   <div class="two" style="margin-bottom:6px"><button class="chip ${mode==='in'?'on':''}" id="mIn">Entrar</button><button class="chip ${mode==='up'?'on':''}" id="mUp">Crear cuenta</button></div>
+   <form id="af">${mode==='up'?'<label class="fl">Nombre y apellido<input class="search" id="aN" maxlength="40" autocomplete="name" required></label>':''}
+   <label class="fl">Usuario<input class="search" id="aU" maxlength="30" autocapitalize="none" autocomplete="username" placeholder="ej. lucia.martin" required></label>
+   <label class="fl">Contraseña<input class="search" id="aP" type="password" minlength="6" autocomplete="${mode==='up'?'new-password':'current-password'}" required></label>
+   <p id="aE" style="color:var(--bad);font-weight:800;min-height:22px;margin:8px 0 0"></p>
+   <button class="btn" type="submit" id="aB">${mode==='up'?'Crear cuenta':'Entrar'}</button></form>
+   <p class="mut" style="font-size:13px;text-align:center;margin-top:16px">${mode==='up'?'Usuario: letras minúsculas, números, punto o guion (3 a 30). Contraseña: mínimo 6 caracteres.':'¿Olvidaste la contraseña? Pide a tu profesor que la restablezca.'}</p></div>`;
+  $('mIn').onclick=()=>authScreen('in');$('mUp').onclick=()=>authScreen('up');
+  $('af').onsubmit=async e=>{e.preventDefault();const u=$('aU').value.trim().toLowerCase(),p=$('aP').value;
+    if(!/^[a-z0-9._-]{3,30}$/.test(u)){$('aE').textContent='El usuario solo puede tener letras minúsculas, números, punto o guion (3 a 30).';return}
+    $('aB').disabled=true;$('aE').textContent='';
+    try{const r=mode==='up'?await rpc('tcp_register',{p_user:u,p_pass:p,p_name:$('aN').value.trim()}):await rpc('tcp_login',{p_user:u,p_pass:p});start(r)}
+    catch(err){const m=String(err.message);$('aE').textContent=m.includes('user_taken')?'Ese usuario ya existe. Elige otro.':m.includes('bad_login')?'Usuario o contraseña incorrectos.':m.includes('pass_short')?'La contraseña debe tener al menos 6 caracteres.':'No se pudo conectar. Revisa tu conexión e inténtalo de nuevo.';$('aB').disabled=false}};
+}
+function start(r){document.body.classList.remove('auth');S.token=r.token;S.user=r.username;S.name=r.name;merge(r.state);S.lastXp=xp();save();route();
+  clearTimeout(syncT);rpc('tcp_save',{p_token:S.token,p_state:cloudState(),p_xp:xp()}).catch(()=>{})}
+(async()=>{
+  if(!S.token){authScreen();return}
+  try{const r=await rpc('tcp_session',{p_token:S.token});if(r)start(r);else logout()}
+  catch(e){document.body.classList.remove('auth');S.lastXp=S.lastXp||xp();route()}
+})();
 }
 </script>
 </body></html>
