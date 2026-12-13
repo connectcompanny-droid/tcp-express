@@ -67,7 +67,8 @@ const rpc=async(fn,body)=>{const r=await fetch(API.url+'/rest/v1/rpc/'+fn,{metho
 const testN=m=>m==='final'?100:Math.min(15,D.quiz[m].length);
 const passed=(st,m)=>st.best&&st.best[m]!=null&&st.best[m]/testN(m)>=.8;
 const ago=d=>{const s=(Date.now()-new Date(d))/1000;if(s<3600)return Math.max(1,Math.round(s/60))+' min';if(s<86400)return Math.round(s/3600)+' h';return Math.round(s/86400)+' días'};
-let ST=[];
+let ST=[],CL=[],QS=[],VIEW='res',FIL='';
+const QIDX=()=>{const o={};for(const k in D.quiz)D.quiz[k].forEach((q,j)=>o[k+'-'+j]={m:+k,q:q[0],a:q[1][q[2]]});QS.forEach(q=>o['c'+q.id]={m:q.module,q:q.question,a:(q.options||[])[q.correct]});return o};
 async function boot(){
   if(T){try{await load();return}catch(e){if(String(e.message).includes('not_admin')){T=null;try{localStorage.removeItem(TK)}catch(_){}}else{$('app').innerHTML='<p class="err">No se pudo conectar. Recarga la página.</p>';return}}}
   let exists=true;try{exists=await rpc('tcp_admin_exists')}catch(e){}
@@ -83,25 +84,31 @@ async function boot(){
     catch(err){const m=String(err.message);$('le').textContent=m.includes('bad_login')?'Contraseña incorrecta.':m.includes('pass_short')?'Mínimo 8 caracteres.':m.includes('admin_exists')?'Ya existe una contraseña de profesor.':'No se pudo conectar.'}};
 }
 async function load(){
-  ST=(await rpc('tcp_admin_students',{p_token:T})).map(s=>({...s,state:s.state||{}}));
+  [ST,CL,QS]=await Promise.all([rpc('tcp_admin_students2',{p_token:T}),rpc('tcp_admin_classes',{p_token:T}),rpc('tcp_admin_questions',{p_token:T})]);ST=ST.map(s=>({...s,state:s.state||{}}));
   $('hdr').innerHTML=`<div class="row"><button class="btn w" id="rf">Actualizar</button><button class="btn w" id="pw">Contraseña</button><button class="btn w" id="lo">Salir</button></div>`;
   $('rf').onclick=load;$('lo').onclick=()=>{T=null;try{localStorage.removeItem(TK)}catch(_){}boot()};$('pw').onclick=changePw;
-  draw();
+  show();
 }
+function show(){if(VIEW==='tur')turmas();else if(VIEW==='pre')preguntas();else draw()}
+const tabs=()=>`<div class="row" style="margin-bottom:16px">${[['res','Resumen'],['tur','Grupos ('+CL.length+')'],['pre','Preguntas ('+QS.filter(q=>q.active).length+' nuevas)']].map(([k,t])=>`<button class="btn ${VIEW===k?'':'gh'}" data-v="${k}">${t}</button>`).join('')}</div>`;
+const bindTabs=()=>document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;show()});
+const cname=c=>(CL.find(x=>x.code===c)||{}).name||'';
 function stats(s){const st=s.state;return{videos:Object.values(st.seen||{}).filter(Boolean).length,mods:D.modules.filter(m=>passed(st,m.id)).length,sim:st.best&&st.best.final!=null?st.best.final:null,days:Object.keys(st.days||{}).length}}
 function draw(){
+  const ALL=ST,ST2=FIL?ALL.filter(s=>s.class_code===FIL):ALL;return drawWith(ST2)}
+function drawWith(ST){
   const n=ST.length,wk=ST.filter(s=>Date.now()-new Date(s.updated_at)<7*864e5).length,avg=n?Math.round(ST.reduce((a,s)=>a+s.xp,0)/n):0,simOk=ST.filter(s=>passed(s.state,'final')).length;
   const modRows=D.modules.map((m,i)=>{const p=ST.filter(s=>passed(s.state,m.id)).length;const pct=n?Math.round(100*p/n):0;return `<div class="mrow"><div class="t"><span>M${m.id} · ${esc(m.title)}</span><span>${p}/${n}</span></div><div class="bar"><i style="width:${pct}%;background:${MC[i]}"></i></div></div>`}).join('');
   const agg={};ST.forEach(s=>{for(const[k,v]of Object.entries(s.state.miss||{})){agg[k]=agg[k]||{m:0,h:0};agg[k].m+=v}for(const[k,v]of Object.entries(s.state.hit||{})){agg[k]=agg[k]||{m:0,h:0};agg[k].h+=v}});
-  const hard=Object.entries(agg).filter(([k,v])=>v.m+v.h>=2&&v.m>0).map(([k,v])=>{const[m,j]=k.split('-');const q=(D.quiz[m]||[])[+j];return q?{m,q,rate:v.m/(v.m+v.h),tot:v.m+v.h}:null}).filter(Boolean).sort((a,b)=>b.rate-a.rate||b.tot-a.tot).slice(0,10);
-  $('app').innerHTML=`<div class="kpis"><div class="card kpi"><b style="color:var(--sky)">${n}</b><span>alumnos registrados</span></div><div class="card kpi"><b style="color:var(--ok)">${wk}</b><span>activos en los últimos 7 días</span></div><div class="card kpi"><b style="color:#ff9600">${avg}</b><span>XP medio por alumno</span></div><div class="card kpi"><b style="color:var(--bad)">${simOk}</b><span>aprobaron el simulacro final</span></div></div>
+  const QI=QIDX();const hard=Object.entries(agg).filter(([k,v])=>v.m+v.h>=2&&v.m>0).map(([k,v])=>{const q=QI[k];return q?{m:q.m,q:[q.q],a:q.a,rate:v.m/(v.m+v.h),tot:v.m+v.h}:null}).filter(Boolean).sort((a,b)=>b.rate-a.rate||b.tot-a.tot).slice(0,10);
+  $('app').innerHTML=tabs()+`<div class="row" style="margin-bottom:14px"><label class="mut" for="fl" style="font-weight:800">Grupo:</label><select class="in-f" id="fl" style="max-width:300px"><option value="">Todos los grupos</option>${CL.map(c=>`<option value="${esc(c.code)}" ${FIL===c.code?'selected':''}>${esc(c.name)} (${esc(c.code)})</option>`).join('')}</select></div><div class="kpis"><div class="card kpi"><b style="color:var(--sky)">${n}</b><span>alumnos registrados</span></div><div class="card kpi"><b style="color:var(--ok)">${wk}</b><span>activos en los últimos 7 días</span></div><div class="card kpi"><b style="color:#ff9600">${avg}</b><span>XP medio por alumno</span></div><div class="card kpi"><b style="color:var(--bad)">${simOk}</b><span>aprobaron el simulacro final</span></div></div>
    <div class="grid2"><div class="card"><h2>Alumnos que aprobaron cada módulo</h2>${n?modRows:'<p class="mut">Aún no hay alumnos.</p>'}</div>
-   <div class="card"><h2>Preguntas más falladas</h2>${hard.length?hard.map(h=>`<div class="q"><span class="r">${Math.round(h.rate*100)} % fallo</span><span class="pill" style="background:${MC[h.m-1]}">M${h.m}</span> ${esc(h.q[0])}<br><span class="mut">Correcta: ${esc(h.q[1][h.q[2]])} · ${h.tot} respuestas</span></div>`).join(''):'<p class="mut">Aparecerán cuando los alumnos hagan pruebas.</p>'}</div></div>
+   <div class="card"><h2>Preguntas más falladas</h2>${hard.length?hard.map(h=>`<div class="q"><span class="r">${Math.round(h.rate*100)} % fallo</span><span class="pill" style="background:${MC[h.m-1]}">M${h.m}</span> ${esc(h.q[0])}<br><span class="mut">Correcta: ${esc(h.a)} · ${h.tot} respuestas</span></div>`).join(''):'<p class="mut">Aparecerán cuando los alumnos hagan pruebas.</p>'}</div></div>
    <div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Alumnos</h2><input class="in-f" id="sq" type="search" placeholder="Buscar por nombre o usuario" style="max-width:320px" aria-label="Buscar alumno"></div>
-   <div class="scroll"><table><thead><tr><th>Alumno</th><th>XP</th><th>Vídeos</th><th>Módulos</th><th>Simulacro</th><th>Días</th><th>Última actividad</th></tr></thead><tbody id="tb"></tbody></table></div></div>`;
-  const rows=()=>{const q=$('sq').value.trim().toLowerCase();$('tb').innerHTML=ST.filter(s=>!q||(s.name+' '+s.username).toLowerCase().includes(q)).map(s=>{const x=stats(s);return `<tr data-u="${esc(s.username)}"><td data-l="Alumno"><b>${esc(s.name)}</b><br><span class="mut">${esc(s.username)}</span></td><td data-l="XP"><b>${s.xp}</b></td><td data-l="Vídeos">${x.videos}/${D.videos}</td><td data-l="Módulos">${x.mods}/5</td><td data-l="Simulacro">${x.sim==null?'—':`<span class="pill" style="background:${x.sim>=80?'var(--ok)':'var(--bad)'}">${x.sim}/100</span>`}</td><td data-l="Días">${x.days}</td><td data-l="Última actividad">hace ${ago(s.updated_at)}</td></tr>`}).join('')||'<tr><td colspan="7" class="mut">No hay alumnos.</td></tr>';
+   <div class="scroll"><table><thead><tr><th>Alumno</th><th>Grupo</th><th>XP</th><th>Vídeos</th><th>Módulos</th><th>Simulacro</th><th>Días</th><th>Última actividad</th></tr></thead><tbody id="tb"></tbody></table></div></div>`;
+  const rows=()=>{const q=$('sq').value.trim().toLowerCase();$('tb').innerHTML=ST.filter(s=>!q||(s.name+' '+s.username).toLowerCase().includes(q)).map(s=>{const x=stats(s);return `<tr data-u="${esc(s.username)}"><td data-l="Alumno"><b>${esc(s.name)}</b><br><span class="mut">${esc(s.username)}</span></td><td data-l="Grupo">${s.class_code?esc(cname(s.class_code)):'<span class="mut">—</span>'}</td><td data-l="XP"><b>${s.xp}</b></td><td data-l="Vídeos">${x.videos}/${D.videos}</td><td data-l="Módulos">${x.mods}/5</td><td data-l="Simulacro">${x.sim==null?'—':`<span class="pill" style="background:${x.sim>=80?'var(--ok)':'var(--bad)'}">${x.sim}/100</span>`}</td><td data-l="Días">${x.days}</td><td data-l="Última actividad">hace ${ago(s.updated_at)}</td></tr>`}).join('')||'<tr><td colspan="8" class="mut">No hay alumnos.</td></tr>';
     document.querySelectorAll('#tb tr[data-u]').forEach(r=>r.onclick=()=>detail(r.dataset.u))};
-  $('sq').oninput=rows;rows();
+  $('sq').oninput=rows;rows();bindTabs();$('fl').onchange=e=>{FIL=e.target.value;draw()};
 }
 function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="box">${html}</div>`;m.onclick=e=>{if(e.target===m)m.remove()};document.body.append(m);return m}
 function detail(u){
@@ -109,11 +116,41 @@ function detail(u){
   const m=modal(`<h2>${esc(s.name)}</h2><p class="mut" style="margin-top:-6px">Usuario: <b>${esc(s.username)}</b> · registrado hace ${ago(s.created_at)} · ${s.xp} XP</p>
    ${D.modules.map((md,i)=>{const b=st.best&&st.best[md.id];const seen=md.videos.filter(v=>(st.seen||{})[v]).length;return `<div class="mrow"><div class="t"><span>M${md.id} · ${esc(md.title)}</span><span>${seen}/${md.videos.length} vídeos · prueba ${b==null?'—':b+'/'+testN(md.id)}</span></div><div class="bar"><i style="width:${b==null?0:Math.round(100*b/testN(md.id))}%;background:${passed(st,md.id)?'var(--ok)':MC[i]}"></i></div></div>`}).join('')}
    <p><b>Simulacro final:</b> ${x.sim==null?'no realizado':x.sim+'/100 '+(x.sim>=80?'(aprobado)':'(suspendido)')}</p>
+   <h3 style="margin-top:18px">Grupo</h3><div class="row" style="margin-top:8px"><select class="in-f" id="sc" style="flex:1"><option value="">Sin grupo</option>${CL.map(c=>`<option value="${esc(c.code)}" ${s.class_code===c.code?'selected':''}>${esc(c.name)}</option>`).join('')}</select><button class="btn" id="scb">Asignar</button></div>
    <h3 style="margin-top:18px">Restablecer contraseña</h3><div class="row" style="margin-top:8px"><input class="in-f" id="np" type="text" minlength="6" placeholder="Nueva contraseña (mín. 6)" style="flex:1" aria-label="Nueva contraseña"><button class="btn" id="rs">Guardar</button></div><p class="err" id="me"></p>
    <div class="row" style="justify-content:space-between;margin-top:8px"><button class="btn bad" id="dl">Eliminar alumno</button><button class="btn gh" id="cl">Cerrar</button></div>`);
   $('cl').onclick=()=>m.remove();
+  $('scb').onclick=async()=>{try{await rpc('tcp_admin_set_class',{p_token:T,p_user:u,p_code:$('sc').value});m.remove();load()}catch(e){$('me').textContent='No se pudo asignar.'}};
   $('rs').onclick=async()=>{const p=$('np').value;if(p.length<6){$('me').textContent='Mínimo 6 caracteres.';return}try{await rpc('tcp_admin_reset',{p_token:T,p_user:u,p_pass:p});$('me').style.color='var(--ok)';$('me').textContent='Contraseña cambiada. Dísela al alumno.'}catch(e){$('me').textContent='No se pudo cambiar.'}};
   $('dl').onclick=()=>{const b=$('dl');if(b.dataset.c){rpc('tcp_admin_delete',{p_token:T,p_user:u}).then(()=>{m.remove();load()}).catch(()=>{$('me').textContent='No se pudo eliminar.'})}else{b.dataset.c=1;b.textContent='Pulsa otra vez para eliminar definitivamente'}};
+}
+function turmas(){
+  $('app').innerHTML=tabs()+`<div class="grid2" style="margin-top:0"><form class="card" id="cf"><h2>Crear grupo</h2><p class="mut">Se genera un código. Los alumnos lo escriben en su app para entrar en el grupo y ver el ranking del grupo.</p><input class="in-f" id="cn" maxlength="60" placeholder="Ej. Grupo enero 2027" required aria-label="Nombre del grupo"><button class="btn" style="margin-top:12px">Crear grupo</button><p class="err" id="ce2"></p></form>
+   <div class="card"><h2>Grupos</h2>${CL.length?CL.map(c=>`<div class="q" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>${esc(c.name)}</b><br><span class="mut">${c.students} alumno${c.students==1?'':'s'}</span></div><button class="btn gh" data-cp="${esc(c.code)}" title="Copiar código" style="font-size:20px;letter-spacing:2px">${esc(c.code)}</button></div>`).join(''):'<p class="mut">Aún no hay grupos.</p>'}</div></div>`;
+  bindTabs();
+  document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.cp);const t=b.textContent;b.textContent='Copiado';setTimeout(()=>b.textContent=t,1200)}catch(e){}});
+  $('cf').onsubmit=async e=>{e.preventDefault();try{await rpc('tcp_admin_class_create',{p_token:T,p_name:$('cn').value});await load()}catch(err){$('ce2').textContent='No se pudo crear.'}};
+}
+let EDIT=null;
+function preguntas(){
+  const q=EDIT||{id:null,module:1,question:'',options:['','','',''],correct:0,explanation:''};
+  $('app').innerHTML=tabs()+`<div class="grid2" style="margin-top:0"><form class="card" id="qf"><h2>${q.id?'Editar pregunta':'Nueva pregunta'}</h2>
+   <label class="mut" style="font-weight:800">Módulo</label><select class="in-f" id="qm">${D.modules.map(m=>`<option value="${m.id}" ${q.module==m.id?'selected':''}>M${m.id} · ${esc(m.title)}</option>`).join('')}</select>
+   <label class="mut" style="font-weight:800;display:block;margin-top:10px">Pregunta</label><input class="in-f" id="qq" maxlength="300" required value="${esc(q.question)}">
+   <p class="mut" style="font-weight:800;margin:10px 0 4px">Respuestas (marca la correcta)</p>
+   ${[0,1,2,3].map(i=>`<div class="row" style="margin-top:6px;flex-wrap:nowrap"><input type="radio" name="qc" value="${i}" ${q.correct==i?'checked':''} aria-label="Correcta ${i+1}" style="width:22px;height:22px;flex:none"><input class="in-f" id="qo${i}" maxlength="150" required value="${esc((q.options||[])[i]||'')}" placeholder="Respuesta ${i+1}"></div>`).join('')}
+   <label class="mut" style="font-weight:800;display:block;margin-top:10px">Explicación (se muestra al responder)</label><input class="in-f" id="qe" maxlength="300" value="${esc(q.explanation)}">
+   <p class="err" id="qerr"></p><div class="row"><button class="btn">${q.id?'Guardar cambios':'Añadir pregunta'}</button>${q.id?'<button class="btn gh" type="button" id="qx">Cancelar</button>':''}</div></form>
+   <div class="card"><h2>Preguntas añadidas</h2><p class="mut">El curso trae ${Object.values(D.quiz).flat().length} preguntas fijas. Las que añadas aquí se suman a las pruebas de su módulo y al simulacro.</p>
+   ${QS.length?QS.map(x=>`<div class="q" style="${x.active?'':'opacity:.5'}"><span class="pill" style="background:${MC[x.module-1]}">M${x.module}</span> ${esc(x.question)}<br><span class="mut">Correcta: ${esc((x.options||[])[x.correct])}${x.active?'':' · desactivada'}</span><div class="row" style="margin-top:6px"><button class="btn gh" data-ed="${x.id}" style="min-height:38px">Editar</button><button class="btn gh" data-ac="${x.id}" data-on="${x.active?0:1}" style="min-height:38px">${x.active?'Desactivar':'Activar'}</button></div></div>`).join(''):'<p class="mut">Todavía no has añadido preguntas.</p>'}</div></div>`;
+  bindTabs();
+  if($('qx'))$('qx').onclick=()=>{EDIT=null;preguntas()};
+  document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{EDIT=QS.find(x=>x.id==b.dataset.ed);preguntas();scrollTo(0,0)});
+  document.querySelectorAll('[data-ac]').forEach(b=>b.onclick=async()=>{try{await rpc('tcp_admin_q_active',{p_token:T,p_id:+b.dataset.ac,p_active:b.dataset.on==='1'});await load()}catch(e){}});
+  $('qf').onsubmit=async e=>{e.preventDefault();const c=document.querySelector('input[name=qc]:checked');
+    const body={p_token:T,p_id:q.id,p_module:+$('qm').value,p_question:$('qq').value,p_options:[0,1,2,3].map(i=>$('qo'+i).value.trim()),p_correct:c?+c.value:0,p_explanation:$('qe').value};
+    if(body.p_question.trim().length<5){$('qerr').textContent='La pregunta es demasiado corta.';return}
+    try{await rpc('tcp_admin_q_save',body);EDIT=null;await load()}catch(err){$('qerr').textContent='No se pudo guardar. Revisa los campos.'}};
 }
 function changePw(){
   const m=modal(`<h2>Cambiar contraseña del profesor</h2><input class="in-f" id="cp" type="password" minlength="8" placeholder="Nueva contraseña (mín. 8)" autocomplete="new-password" style="margin-top:12px" aria-label="Nueva contraseña"><p class="err" id="ce"></p><div class="row"><button class="btn" id="cs">Guardar</button><button class="btn gh" id="cc">Cancelar</button></div>`);
