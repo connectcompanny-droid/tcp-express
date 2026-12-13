@@ -1,0 +1,207 @@
+// Guerson: asistente de IA de TCP Express (Gemini, nivel gratuito)
+const SB = Deno.env.get("SUPABASE_URL")!;
+const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY") || "";
+const H = { apikey: SK, Authorization: "Bearer " + SK, "Content-Type": "application/json" };
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const COURSE = `MÓDULO 1 (Parte 2): Conocimientos generales de aviación
+- Clase 1: El avión y las fuerzas del vuelo. Todo avión en vuelo está sometido a cuatro fuerzas. La sustentación de las alas se opone al peso, y el empuje de los motores vence a la resistencia del aire. Para controlar el avión hay tres ejes y tres mandos principales. Con los alerones, el avión alabea sobre su eje longitudinal. Con el timón de profundidad, cabecea sobre el eje transversal. Y con el timón de dirección, guiña sobre el eje vertical. Los flaps y los slats aumentan la sustentación a baja velocidad, en el despegue y el aterrizaje. Los spoilers hacen lo contrario: reducen la sustentación y ayudan a frenar. Recuerda: cuatro fuerzas, tres ejes y tres mandos.
+- Clase 2: Fases del vuelo, alfabeto y hora UTC. Un vuelo pasa por rodaje, despegue, ascenso, crucero, descenso, aproximación y aterrizaje. El despegue y el aterrizaje son las fases críticas: la tripulación va sentada, con el arnés, y atenta a la cabina. Para deletrear sin errores se usa el alfabeto fonético de la OACI. Por ejemplo, TCP se dice: Tango, Charlie, Papa. En aviación las horas se dan en UTC, el tiempo universal coordinado, la misma referencia en todo el mundo. La España peninsular está en UTC más uno en invierno y UTC más dos en verano. Así, las diez UTC son las once en Madrid en invierno. Repasa las fases, el alfabeto y el cambio a UTC.
+MÓDULO 2 (Parte 3): Normativa y mercancías peligrosas
+- Clase 3: Normativa aeronáutica. La OACI nace con el Convenio de Chicago de 1944 y tiene su sede en Montreal. Sus normas se recogen en anexos. Los que más se preguntan son el uno, el seis, el diecisiete y el dieciocho. En Europa regula EASA, con sede en Colonia. En España, la autoridad es AESA. El certificado de TCP se rige por la Parte CC del Reglamento europeo 1178 de 2011. Ese certificado no caduca, pero pierde validez si pasan sesenta meses sin volar como TCP. Y a bordo, la máxima autoridad es siempre el comandante. Recuerda los organismos y los anexos clave.
+- Clase 4: Mercancías peligrosas. Son artículos que pueden poner en riesgo la salud, la seguridad o el avión. Las regula el Anexo 18 de la OACI. Se dividen en nueve clases. Las baterías de litio son clase nueve, y hoy son una de las causas más frecuentes de incidentes en cabina. Las baterías de repuesto y las powerbanks viajan siempre en el equipaje de mano, nunca en bodega. Si un dispositivo se incendia: avisar al comandante, apagar las llamas con el extintor, enfriar con agua y no mover el aparato. Recuerda: nueve clases y mucha atención al litio.
+MÓDULO 3 (Parte 4): Factores humanos, seguridad, fuego y supervivencia
+- Clase 5: Factores humanos y atención al pasajero. La mayoría de los accidentes tienen un componente humano. Por eso se estudian los factores humanos. El modelo SHELL pone a la persona en el centro y la relaciona con procedimientos, equipos, entorno y otras personas. La comunicación debe ser clara y breve, y hay que confirmar que el otro ha entendido. La fatiga y el estrés reducen la atención: hay que reconocerlos y avisar. En cabina, el TCP vigila a los pasajeros desde el embarque y detecta comportamientos extraños. En despegue y aterrizaje: cinturones abrochados, respaldos rectos, mesas plegadas, equipaje bien colocado y salidas libres. Recuerda: SHELL, comunicación clara y vigilancia constante.
+- Clase 6: Fuego y humo. Para que haya fuego hacen falta combustible, oxígeno y calor. Si se añade la reacción en cadena, hablamos de tetraedro. Las clases de fuego son: A, sólidos. B, líquidos. C, gases. D, metales. Y F, aceites de cocina. A bordo hay extintores de halón, útiles en casi todos los fuegos, y de agua, solo para la clase A y nunca en fuegos eléctricos. El fuego se combate en equipo: uno lucha contra el fuego, otro comunica con el comandante y otro da apoyo. Con humo, el TCP usa el equipo de protección respiratoria, y los pasajeros se agachan y respiran a través de una tela. Antes de abrir una puerta, por ejemplo la del lavabo, se toca con el dorso de la mano para ver si está caliente. Recuerda: triángulo, clases y extintor correcto.
+- Clase 7: Seguridad: interferencia ilícita. Safety es la seguridad operacional. Security es la protección frente a actos intencionados. La regula el Anexo 17 de la OACI, y en la Unión Europea el Reglamento 300 de 2008. Tres convenios clave: Tokio 1963, La Haya 1970 y Montreal 1971. Ante un pasajero disruptivo se actúa por niveles: diálogo, aviso al comandante, advertencia y, si hace falta, restricción. Ante un objeto sospechoso o una amenaza de bomba: no tocarlo, informar al comandante y seguir el procedimiento. La puerta de la cabina de mando permanece cerrada y bloqueada en vuelo. Recuerda: Anexo 17, tres convenios y actuación por niveles.
+- Clase 8: Supervivencia. Tras una evacuación, las prioridades son: protección, localización, agua y alimentos. En un amerizaje, el chaleco salvavidas se infla al salir del avión, nunca dentro. En el agua, las balsas se alejan del avión, se atan entre sí y el grupo permanece unido para conservar el calor. Cada entorno tiene su riesgo: el sol en el desierto, el frío en zona polar, el agua potable en la selva y la hipotermia en el mar. Para ser localizados se usan el transmisor de emergencia, las bengalas y el espejo de señales. Recuerda las cuatro prioridades y la regla del chaleco.
+MÓDULO 4 (Parte 5): Medicina aeronáutica y primeros auxilios
+- Clase 9: Medicina aeronáutica. Con la altitud bajan la presión y el oxígeno. Por eso la cabina se presuriza, como máximo, a una altitud equivalente de ocho mil pies. La falta de oxígeno se llama hipoxia, y es peligrosa porque quien la sufre no la nota. Sus síntomas: euforia, dificultad para concentrarse, hormigueo, visión reducida y labios y uñas azulados. El tiempo de consciencia útil disminuye con la altura: a treinta y cinco mil pies es de treinta segundos a un minuto. En una despresurización caen las máscaras. El TCP se pone la más cercana, se sienta y se sujeta. En el descenso puede aparecer dolor de oídos. Ayudan tragar, bostezar o la maniobra de Valsalva. Recuerda: hipoxia, tiempo de consciencia y máscara primero.
+- Clase 10: Primeros auxilios: RCP y DEA. Ante cualquier emergencia se sigue la conducta PAS: proteger, avisar y socorrer. Primero comprueba si la persona responde y si respira con normalidad, en no más de diez segundos. Si no respira con normalidad, pide el DEA e inicia la reanimación cardiopulmonar. Treinta compresiones en el centro del pecho, de cinco a seis centímetros, a un ritmo de cien a ciento veinte por minuto, y dos ventilaciones. Cuando llegue el DEA, enciéndelo y sigue sus instrucciones de voz. Si alguien se atraganta y no puede toser: cinco golpes en la espalda y cinco compresiones abdominales. Recuerda: PAS, treinta y dos, y DEA cuanto antes.
+MÓDULO 5 (Parte 6): Operaciones aeroportuarias
+- Clase 11: Operaciones aeroportuarias. El aeropuerto se divide en lado tierra y lado aire, separados por el control de seguridad. El handling son los servicios en tierra: pasajeros, equipajes, rampa y limpieza. En la facturación se comprueba la documentación, se entrega el equipaje y se emite la tarjeta de embarque. En el embarque se revisan la tarjeta y el documento de identidad de cada pasajero. Algunos pasajeros necesitan atención especial, como las personas con movilidad reducida y los menores no acompañados. Recuerda el recorrido del pasajero, de la facturación al avión.
+GLOSARIO:
+- Sustentación (M1): Fuerza hacia arriba que generan las alas y se opone al peso.
+- Empuje (M1): Fuerza que producen los motores y vence a la resistencia.
+- Alabeo (M1): Giro sobre el eje longitudinal, con los alerones.
+- Cabeceo (M1): Morro arriba o abajo, sobre el eje transversal, con el timón de profundidad.
+- Guiñada (M1): Giro del morro a izquierda o derecha, sobre el eje vertical, con el timón de dirección.
+- Flaps y slats (M1): Superficies del ala que aumentan la sustentación a baja velocidad.
+- Spoilers (M1): Paneles del ala que reducen la sustentación y ayudan a frenar.
+- Empenaje (M1): Cola del avión con los estabilizadores horizontal y vertical.
+- Babor / estribor (M1): Lado izquierdo / lado derecho del avión.
+- UTC (M1): Tiempo universal coordinado, la referencia horaria de la aviación.
+- Nudo (M1): Una milla náutica por hora (1,852 km/h).
+- OACI (M2): Organización de Aviación Civil Internacional, creada en Chicago en 1944, sede en Montreal.
+- EASA (M2): Agencia de la Unión Europea para la Seguridad Aérea, sede en Colonia.
+- AESA (M2): Agencia Estatal de Seguridad Aérea, autoridad aeronáutica en España.
+- Part-CC (M2): Parte del Reglamento (UE) 1178/2011 que regula el certificado de TCP.
+- Anexo 18 (M2): Anexo de la OACI sobre transporte sin riesgos de mercancías peligrosas.
+- IATA DGR (M2): Reglamentación de mercancías peligrosas de IATA.
+- Doc 9284 (M2): Instrucciones Técnicas de la OACI para mercancías peligrosas.
+- Clase 9 (M2): Mercancías peligrosas misceláneas, como las baterías de litio y el hielo seco.
+- Wh (M2): Vatios hora: miden la capacidad de una batería (límites 100 y 160 Wh).
+- CRM (M3): Gestión de los recursos de la tripulación: comunicación, liderazgo, trabajo en equipo.
+- SHELL (M3): Modelo de factores humanos: Software, Hardware, Environment, Liveware.
+- Conciencia situacional (M3): Percibir, comprender y anticipar lo que pasa alrededor.
+- Cabina estéril (M3): En fases críticas solo se comunica lo esencial a los pilotos.
+- Halón (M3): Agente extintor que interrumpe la reacción química del fuego.
+- PBE (M3): Equipo de protección respiratoria para luchar contra el humo.
+- Tetraedro del fuego (M3): Combustible, oxígeno, calor y reacción en cadena.
+- Safety (M3): Seguridad operacional: prevenir accidentes y fallos.
+- Security (M3): Protección frente a actos de interferencia ilícita.
+- Pasajero disruptivo (M3): Pasajero que no respeta las normas o altera el orden a bordo.
+- LRBL (M3): Lugar del avión de menor riesgo para un artefacto explosivo.
+- 7500 / 7600 / 7700 (M3): Códigos de transpondedor: secuestro, fallo de radio, emergencia.
+- Amerizaje (M3): Aterrizaje de emergencia en el agua (ditching).
+- ELT (M3): Transmisor localizador de emergencia.
+- Posición HELP (M3): Postura en el agua para reducir la pérdida de calor.
+- Hipoxia (M4): Falta de oxígeno en los tejidos; con la altitud, quien la sufre no la nota.
+- TUC (M4): Tiempo de consciencia útil: segundos o minutos para actuar sin oxígeno.
+- Presurización (M4): Mantener en cabina una presión equivalente a 8.000 pies como máximo.
+- Barotrauma (M4): Lesión por cambios de presión, típica en oídos y senos.
+- Valsalva (M4): Soplar suave con la nariz tapada para igualar la presión del oído.
+- Cianosis (M4): Color azulado de labios y uñas por falta de oxígeno.
+- PAS (M4): Proteger, avisar y socorrer.
+- RCP (M4): Reanimación cardiopulmonar: 30 compresiones y 2 ventilaciones.
+- DEA (M4): Desfibrilador externo automático.
+- PLS (M4): Posición lateral de seguridad para una persona inconsciente que respira.
+- Jet lag (M4): Desajuste del reloj biológico por cruzar husos horarios.
+- Lado tierra / lado aire (M5): Zonas del aeropuerto antes y después del control de seguridad.
+- Handling (M5): Servicios de asistencia en tierra: pasajeros, equipaje, rampa.
+- Plataforma (M5): Zona donde estacionan los aviones (apron o rampa).
+- Pushback (M5): Remolcar el avión hacia atrás para salir del puesto.
+- GPU / APU (M5): Energía eléctrica de tierra / unidad auxiliar de potencia del avión.
+- Hoja de carga (M5): Documento con el peso y el centrado del avión; lo firma el comandante.
+- PMR (M5): Persona con movilidad reducida.
+- UM (M5): Menor no acompañado (unaccompanied minor).
+- PIR (M5): Parte de irregularidad de equipaje, para maletas perdidas o dañadas.
+- Overbooking (M5): Sobreventa de plazas en un vuelo.
+- Finger (M5): Pasarela telescópica entre la terminal y el avión.
+- Galley (M5): Cocina del avión.`;
+const LIMIT = 25;
+
+async function db(path: string, init: RequestInit = {}) {
+  const r = await fetch(SB + "/rest/v1/" + path, { ...init, headers: { ...H, ...(init.headers || {}) } });
+  const t = await r.text();
+  if (!r.ok) throw new Error(t);
+  return t ? JSON.parse(t) : null;
+}
+const rpc = (fn: string, body: unknown) => db("rpc/" + fn, { method: "POST", body: JSON.stringify(body) });
+async function student(token: string) {
+  if (!UUID.test(token || "")) return null;
+  const r = await db(`tcp_students?select=username,name,state&token=eq.${token}`);
+  return r[0] || null;
+}
+async function isAdmin(token: string) { return UUID.test(token || "") && !!(await rpc("tcp_admin_ok", { p_token: token })); }
+async function key() { const r = await db("tcp_settings?select=v&k=eq.gemini_key"); return r[0]?.v || ""; }
+async function cacheGet(k: string) { const r = await db("tcp_ai_cache?select=v&k=eq." + encodeURIComponent(k)); return r[0]?.v || null; }
+async function cacheSet(k: string, v: string) { await db("tcp_ai_cache", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ k, v }) }); }
+
+const PREF = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"];
+let MODELS: string[] | null = null;
+async function models(k: string) {
+  if (MODELS) return MODELS;
+  try {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": k } });
+    const d = await r.json();
+    const av = (d.models || []).filter((m: any) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m: any) => String(m.name).replace("models/", ""));
+    const good = av.filter((n: string) => /flash/.test(n) && !/(image|live|tts|audio|transcribe|omni|embed|thinking)/.test(n));
+    MODELS = [...PREF.filter((p) => good.includes(p)), ...good.filter((n: string) => !PREF.includes(n))];
+  } catch (_) { MODELS = [] }
+  if (!MODELS.length) MODELS = PREF;
+  return MODELS;
+}
+async function ai(k: string, system: string, contents: unknown[], json = false, maxTokens = 1500) {
+  const ms = await models(k);
+  let last = "";
+  for (const m of ms.slice(0, 4)) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": k },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: json ? 0.3 : 0.6, maxOutputTokens: maxTokens, ...(json ? { responseMimeType: "application/json" } : {}) } }),
+    });
+    if (r.ok) {
+      const d = await r.json();
+      const t = (d.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || "").join("").trim();
+      if (t) return { text: t, model: m };
+      last = "empty";
+    } else {
+      last = r.status + " " + (await r.text()).slice(0, 300);
+      if (r.status === 400 && /API key|API_KEY/i.test(last)) throw new Error("bad_key");
+    }
+  }
+  if (/429/.test(last)) throw new Error("busy");
+  throw new Error("ai_unavailable " + last);
+}
+const BASE = `Eres Guerson, el asistente de IA del curso TCP Express, que prepara el examen de Tripulante de Cabina de Pasajeros (TCP) en España según el programa de EASA (Part-CC). Eres una IA, no una persona; si te preguntan, lo dices. Respondes siempre en español, con frases cortas, claras y amables, como un buen instructor. Usa como fuente principal el contenido del curso que tienes abajo. Si algo no está en el curso o no estás seguro, dilo y recomienda consultar el manual de la academia o al profesor; nunca inventes cifras ni normas. En medicina y primeros auxilios, recuerda que manda el procedimiento del manual y del operador. No hables de temas ajenos al curso de TCP; si te los piden, reconduce con amabilidad.\n\nCONTENIDO DEL CURSO:\n${COURSE}`;
+
+function clip(s: unknown, n: number) { return String(s ?? "").slice(0, n); }
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return out({ error: "method" }, 405);
+  let b: any = {};
+  try { b = await req.json(); } catch (_) { return out({ error: "bad_json" }, 400); }
+  try {
+    const act = b.action;
+    if (["why", "chat", "plan"].includes(act)) {
+      const st = await student(b.token);
+      if (!st) return out({ error: "bad_token" }, 401);
+      const k = await key();
+      if (!k) return out({ error: "no_key" }, 503);
+      if (act === "why") {
+        const ck = "why:" + clip(b.qid, 20) + ":" + clip(b.chosen, 150);
+        const hit = await cacheGet(ck);
+        if (hit) return out({ text: hit, cached: true });
+        try { await rpc("tcp_ai_use", { p_who: st.username, p_limit: LIMIT * 2 }); } catch (_) { return out({ error: "limit" }, 429); }
+        const prompt = `Pregunta del examen: ${clip(b.q, 300)}\nOpciones: ${(b.opts || []).map((o: string) => clip(o, 150)).join(" | ")}\nEl alumno eligió: "${clip(b.chosen, 150)}"\nRespuesta correcta: "${clip(b.correct, 150)}"\n\nExplica en 3 o 4 frases por qué la opción elegida es incorrecta y por qué la correcta lo es, con un truco para recordarlo. No uses títulos ni listas.`;
+        const r = await ai(k, BASE, [{ role: "user", parts: [{ text: prompt }] }], false, 500);
+        await cacheSet(ck, r.text);
+        return out({ text: r.text });
+      }
+      let left = 0;
+      try { left = await rpc("tcp_ai_use", { p_who: st.username, p_limit: LIMIT }); } catch (_) { return out({ error: "limit" }, 429); }
+      if (act === "plan") {
+        const prompt = `Alumno: ${clip(st.name, 40)}. Fecha del examen: ${clip(b.examDate, 20)} (hoy es ${new Date().toISOString().slice(0, 10)}). Minutos al día: ${clip(b.minutes, 5)}.\nProgreso: ${clip(JSON.stringify(b.stats || {}), 1500)}\n\nCrea un plan de estudio día a día hasta el examen usando los 5 módulos y las 11 clases del curso, empezando por sus puntos débiles (porcentaje de aciertos más bajo) y dejando simulacros al final. Formato: una línea por día, "Día N (fecha): tareas". Máximo 21 días; si faltan más, agrupa por semanas. Termina con 2 consejos breves.`;
+        const r = await ai(k, BASE, [{ role: "user", parts: [{ text: prompt }] }], false, 1800);
+        return out({ text: r.text, left });
+      }
+      // chat: tutor o simulación de situación
+      const msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-12).map((m: any) => ({ role: m.role === "model" ? "model" : "user", parts: [{ text: clip(m.text, 1200) }] }));
+      if (!msgs.length || msgs[msgs.length - 1].role !== "user") return out({ error: "bad_messages" }, 400);
+      let sys = BASE;
+      if (b.mode === "rol") sys += `\n\nMODO SIMULACIÓN: Estás haciendo un juego de rol para entrenar al alumno. Escenario: ${clip(b.scenario, 300)}. Tú interpretas a la otra persona (pasajero, compañero o comandante) y describes brevemente lo que pasa en cabina. El alumno actúa como TCP. Después de cada respuesta del alumno: 1) sigue la escena en 1-3 frases, 2) añade una línea que empiece por "Guerson:" valorando si su actuación sigue el procedimiento del curso y qué mejorar. Cuando el alumno escriba "fin", da una nota de 0 a 10 y un resumen.`;
+      const r = await ai(k, sys, msgs, false, 900);
+      return out({ text: r.text, left });
+    }
+    if (["gen", "report", "status"].includes(act)) {
+      if (!(await isAdmin(b.token))) return out({ error: "not_admin" }, 401);
+      const k = await key();
+      if (!k) return out({ error: "no_key" }, 503);
+      if (act === "status") { const ms = await models(k); const t = await ai(k, "Responde solo: OK", [{ role: "user", parts: [{ text: "ping" }] }], false, 20); return out({ ok: true, model: t.model, models: ms.slice(0, 6) }); }
+      if (act === "gen") {
+        const img = clip(b.image, 8_000_000);
+        if (img.length < 1000) return out({ error: "no_image" }, 400);
+        const n = Math.min(10, Math.max(3, Number(b.count) || 6));
+        const prompt = `Esta imagen es una página del manual de un curso de TCP (módulo ${Number(b.module) || 1}). Lee el texto y crea ${n} preguntas tipo test en español basadas SOLO en lo que dice la página. Cada pregunta con 4 opciones plausibles, una sola correcta y una explicación breve que cite el dato de la página. Si la página no tiene contenido útil, devuelve una lista vacía. Devuelve JSON: {"questions":[{"question":"","options":["","","",""],"correct":0,"explanation":""}]}`;
+        const r = await ai(k, "Eres un experto en formación de TCP que redacta preguntas de examen precisas. Devuelves solo JSON válido.", [{ role: "user", parts: [{ inlineData: { mimeType: clip(b.mime, 20) || "image/jpeg", data: img } }, { text: prompt }] }], true, 4000);
+        let qs: any[] = [];
+        try { const j = JSON.parse(r.text.replace(/^```json|```$/g, "")); qs = Array.isArray(j) ? j : j.questions || []; } catch (_) { return out({ error: "parse", raw: r.text.slice(0, 500) }, 502); }
+        qs = qs.filter((q) => q && q.question && Array.isArray(q.options) && q.options.length === 4 && Number.isInteger(q.correct) && q.correct >= 0 && q.correct < 4).slice(0, n);
+        return out({ questions: qs, model: r.model });
+      }
+      if (act === "report") {
+        const prompt = `Datos de la clase (${clip(b.scope, 60)}): ${clip(JSON.stringify(b.data || {}), 6000)}\n\nEscribe para el profesor un informe semanal breve en español: 1) situación general en 2 frases, 2) alumnos que necesitan atención y por qué, 3) temas que más falla la clase y cómo reforzarlos en la próxima sesión, 4) tres acciones concretas para esta semana. Sin inventar datos que no estén arriba.`;
+        const r = await ai(k, BASE, [{ role: "user", parts: [{ text: prompt }] }], false, 1500);
+        return out({ text: r.text });
+      }
+    }
+    return out({ error: "bad_action" }, 400);
+  } catch (e) {
+    const m = String((e as Error).message || e);
+    if (m.includes("busy")) return out({ error: "busy" }, 429);
+    if (m.includes("bad_key")) return out({ error: "bad_key" }, 503);
+    return out({ error: "server", detail: m.slice(0, 300) }, 500);
+  }
+});
