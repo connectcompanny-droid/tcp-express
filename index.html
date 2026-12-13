@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TCP Express</title>
+<meta name="claude:search" content="Curso móvil para preparar el examen de Tripulante de Cabina de Pasajeros (TCP). Cinco módulos con once vídeos animados de un minuto, una prueba tipo test al final de cada módulo y un simulacro final. La nota y el progreso se guardan en el propio teléfono. Parecido a una app de cursos en línea o de autoescuela.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef5fb,#061a31);--card:light-dark(#fff,#0d2b4d);--ink:light-dark(#0a2342,#eaf3fb);--mut:light-dark(#4d6680,#9fbcd6);--sky:#1f7fc4;--sun:#ffc83d;--ok:#1f9d5c;--bad:#d64545;--line:light-dark(#d6e4f0,#1b416b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,system-ui,sans-serif;line-height:1.08;margin:0}
+button{font:inherit;cursor:pointer}
+main{max-width:560px;margin:0 auto;padding:0 16px 48px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:#0b3a66;color:#fff;padding:20px 16px 26px}
+header .in{max-width:560px;margin:0 auto}
+.brand{font:800 18px Montserrat;display:flex;justify-content:space-between;align-items:center}
+.brand b{color:var(--sun)}
+.pts{background:rgba(255,255,255,.12);border-radius:30px;padding:6px 14px;font:700 14px Montserrat}
+.pts span{color:var(--sun)}
+header h1{font-size:32px;margin:22px 0 8px}
+header p{margin:0;color:#bcd8ee;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.stats div{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}
+.stats b{display:block;font:800 22px Montserrat;color:var(--sun)}
+.stats small{font-size:13px;color:#d4e6f4}
+header.mini h1,header.mini p,header.mini .stats{display:none}header.mini{padding-bottom:16px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sun);border-radius:4px}
+</style>
+<header><div class="in">
+<div class="brand"><span>TCP <b>Express</b></span><span class="pts"><span id="ptsTop">0</span> puntos</span></div>
+<h1 id="hTitle">Prepara el examen de TCP en 11 vídeos</h1>
+<p id="hSub">5 módulos · vídeos de 1 minuto · prueba al final de cada módulo. Para aprobar hace falta el 80 %.</p>
+<div class="stats" id="stats"></div>
+</div></header>
+<style>
+.mod{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:14px}
+.mod .row{display:flex;gap:14px;align-items:center}
+.num{flex:none;width:48px;height:48px;border-radius:14px;background:var(--sky);color:#fff;display:grid;place-items:center;font:800 22px Montserrat}
+.mod.done .num{background:var(--ok)}
+.mod h3{font-size:18px}
+.mod p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.mod .bar{margin-top:12px}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}
+.badge{font:700 12px Montserrat;padding:3px 9px;border-radius:20px;background:var(--ok);color:#fff}
+.badge.no{background:var(--line);color:var(--mut)}
+.back{background:none;border:0;color:var(--sky);font:700 15px Montserrat;padding:14px 0;min-height:44px}
+.vid{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-top:14px}
+.vid video{display:block;width:100%;aspect-ratio:9/16;max-height:72vh;background:#061a31}
+.vid .cap{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px}
+.vid h3{font-size:16px}
+.seen{font:700 12px Montserrat;color:var(--ok);white-space:nowrap}
+.cta{display:block;width:100%;min-height:52px;border:0;border-radius:16px;background:var(--sun);color:#0a2342;font:800 17px Montserrat;margin-top:18px}
+.cta.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.final{background:#0b3a66;color:#fff;border-color:#0b3a66}
+.final p{color:#bcd8ee}.final .num{background:var(--sun);color:#0a2342}
+.note{font-size:13px;color:var(--mut);margin-top:22px}
+</style>
+<main id="app"></main>
+<style>
+.q h2{font-size:21px;margin:8px 0 16px}
+.qtop{display:flex;justify-content:space-between;font:700 14px Montserrat;color:var(--mut);margin-top:6px}
+.opt{display:block;width:100%;text-align:left;min-height:52px;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin-top:10px;font-size:16px}
+.opt:focus-visible,.cta:focus-visible,.mod:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card))}
+.exp{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--card);border-left:5px solid var(--sky);font-size:15px}
+.res{text-align:center;padding:26px 0 4px}
+.res .big{font:800 64px Montserrat;color:var(--sky)}
+.res.pass .big{color:var(--ok)}
+.res h2{font-size:24px;margin-top:6px}
+.res p{color:var(--mut)}
+.rev{margin-top:14px;font-size:14px}
+.rev div{padding:10px 0;border-top:1px solid var(--line)}
+.rev b{color:var(--bad)}
+</style>
+<script>
+{
+const DATA={"modules": [{"id": 1, "title": "Conocimientos generales de aviación", "part": "Parte 2", "videos": [1, 2]}, {"id": 2, "title": "Normativa y mercancías peligrosas", "part": "Parte 3", "videos": [3, 4]}, {"id": 3, "title": "Factores humanos, seguridad, fuego y supervivencia", "part": "Parte 4", "videos": [5, 6, 7, 8]}, {"id": 4, "title": "Medicina aeronáutica y primeros auxilios", "part": "Parte 5", "videos": [9, 10]}, {"id": 5, "title": "Operaciones aeroportuarias", "part": "Parte 6", "videos": [11]}], "videos": [{"id": 1, "title": "El avión y las fuerzas del vuelo"}, {"id": 2, "title": "Fases del vuelo, alfabeto y hora UTC"}, {"id": 3, "title": "Normativa aeronáutica"}, {"id": 4, "title": "Mercancías peligrosas"}, {"id": 5, "title": "Factores humanos y atención al pasajero"}, {"id": 6, "title": "Fuego y humo"}, {"id": 7, "title": "Seguridad: interferencia ilícita"}, {"id": 8, "title": "Supervivencia"}, {"id": 9, "title": "Medicina aeronáutica"}, {"id": 10, "title": "Primeros auxilios: RCP y DEA"}, {"id": 11, "title": "Operaciones aeroportuarias"}], "quiz": {"1": [["¿Qué fuerza se opone al peso?", ["Empuje", "Sustentación", "Resistencia", "Inercia"], 1, "La sustentación, generada por las alas, se opone al peso."], ["¿Qué fuerza vence a la resistencia del aire?", ["Sustentación", "Peso", "Empuje", "Gravedad"], 2, "El empuje de los motores vence a la resistencia."], ["Los alerones producen el movimiento de…", ["Cabeceo", "Guiñada", "Alabeo", "Ascenso"], 2, "Alerones → alabeo sobre el eje longitudinal."], ["El timón de profundidad mueve el avión sobre el eje…", ["Longitudinal", "Transversal", "Vertical", "Diagonal"], 1, "Timón de profundidad → cabeceo sobre el eje transversal."], ["¿Qué superficies aumentan la sustentación a baja velocidad?", ["Spoilers", "Flaps y slats", "Timón de dirección", "Alerones"], 1, "Flaps y slats se usan en despegue y aterrizaje."], ["¿Cuáles son las fases críticas del vuelo?", ["Crucero y descenso", "Despegue y aterrizaje", "Rodaje y crucero", "Ascenso y crucero"], 1, "En despegue y aterrizaje la tripulación va sentada y atenta."], ["En el alfabeto fonético OACI, la letra P es…", ["Paris", "Peter", "Papa", "Pablo"], 2, "P = Papa (TCP: Tango, Charlie, Papa)."], ["Si son las 10:00 UTC, ¿qué hora es en Madrid en invierno?", ["09:00", "10:00", "11:00", "12:00"], 2, "En invierno la península está en UTC+1."]], "2": [["¿Qué convenio creó la OACI?", ["Convenio de Tokio", "Convenio de Chicago", "Convenio de Montreal", "Convenio de La Haya"], 1, "Convenio de Chicago de 1944."], ["¿Dónde tiene su sede la OACI?", ["Ginebra", "Bruselas", "Montreal", "Colonia"], 2, "La OACI tiene su sede en Montreal."], ["¿Qué anexo de la OACI trata las mercancías peligrosas?", ["Anexo 1", "Anexo 6", "Anexo 17", "Anexo 18"], 3, "Anexo 18: transporte sin riesgos de mercancías peligrosas."], ["El Anexo 1 de la OACI regula…", ["Licencias al personal", "Seguridad", "Aeródromos", "Meteorología"], 0, "Anexo 1: licencias al personal."], ["¿Cuál es la autoridad aeronáutica de la Unión Europea?", ["AESA", "OACI", "EASA", "IATA"], 2, "EASA, con sede en Colonia. AESA es la autoridad española."], ["El certificado de TCP pierde validez si se pasan sin ejercer…", ["12 meses", "24 meses", "36 meses", "60 meses"], 3, "60 meses sin volar como TCP."], ["¿Quién es la máxima autoridad a bordo?", ["El sobrecargo", "El comandante", "El copiloto", "El jefe de cabina"], 1, "El comandante."], ["¿En cuántas clases se dividen las mercancías peligrosas?", ["5", "7", "9", "12"], 2, "Nueve clases."], ["Las baterías de litio pertenecen a la clase…", ["3", "4", "8", "9"], 3, "Clase 9, misceláneos."], ["Las baterías de repuesto y powerbanks deben ir…", ["En bodega", "En equipaje de mano", "En cualquier sitio", "Están prohibidas"], 1, "Siempre en el equipaje de mano, nunca en bodega."]], "3": [["En el modelo SHELL, la letra L se refiere a…", ["Las leyes", "Las personas (Liveware)", "La luz", "El liderazgo"], 1, "Liveware: el factor humano, en el centro del modelo."], ["En el modelo SHELL, la S (Software) son…", ["Los equipos", "Los procedimientos y manuales", "El entorno", "Los pasajeros"], 1, "Software = procedimientos, manuales, normas."], ["¿Qué elementos forman el triángulo del fuego?", ["Combustible, oxígeno y calor", "Agua, aire y calor", "Humo, calor y llama", "Oxígeno, agua y combustible"], 0, "Combustible, oxígeno (comburente) y calor."], ["Un fuego de clase B es de…", ["Sólidos", "Líquidos", "Gases", "Metales"], 1, "A sólidos, B líquidos, C gases, D metales, F aceites."], ["El extintor de agua NO debe usarse en…", ["Papel", "Tejidos", "Fuegos eléctricos", "Madera"], 2, "El agua solo es para clase A y nunca en fuego eléctrico."], ["Antes de abrir la puerta de un lavabo con posible fuego, el TCP…", ["La abre rápido", "Toca la puerta con el dorso de la mano", "Echa agua por debajo", "Espera a aterrizar"], 1, "Se comprueba la temperatura con el dorso de la mano."], ["¿Qué convenio trata el apoderamiento ilícito de aeronaves?", ["Tokio 1963", "La Haya 1970", "Chicago 1944", "Varsovia 1929"], 1, "La Haya, 1970."], ["¿Qué reglamento europeo regula la seguridad (security)?", ["1178/2011", "965/2012", "300/2008", "290/2012"], 2, "Reglamento (UE) 300/2008."], ["Ante un objeto sospechoso a bordo, lo primero es…", ["Tirarlo al lavabo", "Moverlo a la cocina", "No tocarlo e informar al comandante", "Abrirlo para comprobar"], 2, "No tocar ni mover, e informar al comandante."], ["¿Cuál es la primera prioridad de supervivencia?", ["Agua", "Alimentos", "Protección", "Localización"], 2, "Protección, localización, agua y alimentos."], ["El chaleco salvavidas se infla…", ["Al sentarse", "Antes de la evacuación", "Al salir del avión", "Nunca"], 2, "Dentro del avión impediría salir si entra agua."], ["Antes del despegue, las salidas de emergencia deben estar ocupadas por…", ["Niños", "Pasajeros aptos", "Cualquier pasajero", "Nadie"], 1, "Solo pasajeros capaces de ayudar en una evacuación."]], "4": [["¿A qué altitud máxima equivalente se presuriza la cabina?", ["5.000 ft", "8.000 ft", "12.000 ft", "15.000 ft"], 1, "Como máximo 8.000 pies (≈ 2.400 m)."], ["¿Por qué es peligrosa la hipoxia?", ["Duele mucho", "Quien la sufre no la nota", "Es contagiosa", "Solo afecta a pilotos"], 1, "Sus primeros síntomas pasan desapercibidos."], ["¿Cuál es un síntoma de hipoxia?", ["Fiebre", "Euforia", "Hambre", "Picor"], 1, "Euforia, falta de concentración, hormigueo, cianosis."], ["Tiempo de consciencia útil a 35.000 pies:", ["5–10 minutos", "30–60 segundos", "5 segundos", "3 minutos"], 1, "Entre 30 segundos y 1 minuto."], ["En una despresurización, el TCP debe primero…", ["Ayudar a los pasajeros", "Ponerse la máscara más cercana", "Ir a la cabina de mando", "Recoger el carro"], 1, "Máscara primero, sentarse y sujetarse."], ["¿Qué significa PAS?", ["Parar, Ayudar, Salir", "Proteger, Avisar, Socorrer", "Prevenir, Actuar, Seguir", "Pedir, Atender, Sanar"], 1, "Proteger, avisar y socorrer."], ["Relación compresiones/ventilaciones en RCP de adulto:", ["15:2", "30:2", "30:1", "5:1"], 1, "30 compresiones y 2 ventilaciones."], ["Ritmo de las compresiones torácicas:", ["60–80 por minuto", "80–100 por minuto", "100–120 por minuto", "140–160 por minuto"], 2, "De 100 a 120 por minuto."], ["¿Cuánto tiempo como máximo para comprobar la respiración?", ["5 segundos", "10 segundos", "30 segundos", "1 minuto"], 1, "No más de 10 segundos."], ["Atragantamiento sin poder toser en adulto:", ["Dar agua", "5 golpes en la espalda y 5 compresiones abdominales", "Tumbarlo boca arriba", "Esperar"], 1, "5 golpes interescapulares + 5 compresiones abdominales."]], "5": [["¿Qué separa el lado tierra del lado aire?", ["La pista", "El control de seguridad", "La terminal de carga", "La torre de control"], 1, "El control de seguridad."], ["El handling es…", ["El control aéreo", "Los servicios en tierra", "El mantenimiento de motores", "La venta de billetes"], 1, "Servicios en tierra: pasajeros, equipajes, rampa, limpieza."], ["¿Qué se hace en la facturación?", ["Control de pasaportes en vuelo", "Comprobar documentación y entregar equipaje", "Repostar el avión", "Servir comidas"], 1, "Documentación, equipaje y tarjeta de embarque."], ["¿Qué se revisa en el embarque?", ["Solo el equipaje", "Tarjeta de embarque y documento", "La reserva del hotel", "Nada"], 1, "Tarjeta de embarque y documento de identidad."], ["Las siglas PMR significan…", ["Pasajero con movilidad reducida", "Personal de mantenimiento en rampa", "Puerta de máxima restricción", "Primer menor registrado"], 0, "Persona con movilidad reducida."], ["Un UM es…", ["Un uniforme", "Un menor no acompañado", "Un vuelo urgente", "Un equipaje especial"], 1, "Unaccompanied minor: menor no acompañado."]]}, "finalCount": 46};
+const KEY='tcpx-v1';
+let S={seen:{},best:{}};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const vidById=id=>DATA.videos.find(v=>v.id===id);
+const nQ=m=>m==='final'?DATA.finalCount:DATA.quiz[m].length;
+const points=()=>Object.values(S.seen).filter(Boolean).length*20+Object.entries(S.best).reduce((a,[k,v])=>a+v*10,0);
+const passed=m=>S.best[m]!=null&&S.best[m]/nQ(m)>=0.8;
+function header(){
+  $('ptsTop').textContent=points();
+  const seen=DATA.videos.filter(v=>S.seen[v.id]).length, pass=DATA.modules.filter(m=>passed(m.id)).length;
+  $('stats').innerHTML=`<div><b>${seen}/${DATA.videos.length}</b><small>vídeos vistos</small></div><div><b>${pass}/${DATA.modules.length}</b><small>módulos aprobados</small></div><div><b>${points()}</b><small>puntos</small></div>`;
+}
+function home(){
+  document.querySelector('header').classList.remove('mini');header();
+  $('app').innerHTML=DATA.modules.map(m=>{
+    const vs=m.videos,seen=vs.filter(i=>S.seen[i]).length,b=S.best[m.id];
+    const pct=Math.round(100*(seen/vs.length*0.5+(b!=null?b/nQ(m.id):0)*0.5));
+    return `<button class="mod ${passed(m.id)?'done':''}" data-m="${m.id}"><div class="row"><div class="num">${m.id}</div><div><h3>${esc(m.title)}</h3><p>${esc(m.part)} · ${vs.length} ${vs.length>1?'vídeos':'vídeo'} · prueba de ${nQ(m.id)} preguntas</p></div></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="meta"><span>${seen}/${vs.length} vistos</span>${b!=null?`<span class="badge ${passed(m.id)?'':'no'}">Prueba: ${b}/${nQ(m.id)}</span>`:'<span>Prueba pendiente</span>'}</div></button>`}).join('')+
+   `<button class="mod final" data-m="final"><div class="row"><div class="num">✓</div><div><h3>Simulacro final</h3><p>${DATA.finalCount} preguntas de todos los módulos, en orden aleatorio</p></div></div>
+    <div class="meta"><span></span>${S.best.final!=null?`<span class="badge ${passed('final')?'':'no'}">Mejor: ${S.best.final}/${DATA.finalCount}</span>`:'<span>Hazlo cuando acabes los 5 módulos</span>'}</div></button>
+    <p class="note">Ganas 20 puntos por cada vídeo visto y 10 por cada acierto (cuenta tu mejor intento). El progreso se guarda en este teléfono.</p>`;
+  document.querySelectorAll('.mod').forEach(b=>b.onclick=()=>go(b.dataset.m==='final'?'quiz-final':'modulo-'+b.dataset.m));
+}
+function modView(id){
+  const m=DATA.modules.find(x=>x.id===id);document.querySelector('header').classList.add('mini');header();
+  $('app').innerHTML=`<button class="back" id="bk">← Todos los módulos</button>
+   <h2 style="font-size:24px">Módulo ${m.id}: ${esc(m.title)}</h2><p style="color:var(--mut);margin:4px 0 0">${esc(m.part)} del manual. Mira los vídeos y después haz la prueba.</p>`+
+   m.videos.map(i=>{const v=vidById(i);return `<div class="vid"><video controls playsinline preload="metadata" poster="v/v${i}.jpg" src="v/v${i}.mp4" data-v="${i}"></video>
+   <div class="cap"><h3>Tema ${i} · ${esc(v.title)}</h3><span class="seen" id="s${i}">${S.seen[i]?'✓ Visto':''}</span></div></div>`}).join('')+
+   `<button class="cta" id="go">Hacer la prueba del módulo (${nQ(id)} preguntas)</button>
+    ${S.best[id]!=null?`<p class="note">Tu mejor nota en este módulo: ${S.best[id]}/${nQ(id)}.</p>`:''}`;
+  $('bk').onclick=()=>go('');$('go').onclick=()=>go('quiz-'+id);
+  document.querySelectorAll('video').forEach(el=>{
+    el.addEventListener('timeupdate',()=>{const i=+el.dataset.v;if(!S.seen[i]&&el.duration&&el.currentTime/el.duration>0.85){S.seen[i]=true;save();$('s'+i).textContent='✓ Visto';header()}});
+    el.addEventListener('play',()=>document.querySelectorAll('video').forEach(o=>{if(o!==el)o.pause()}));
+  });
+  scrollTo(0,0);
+}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let Q=null;
+function startQuiz(id){
+  document.querySelector('header').classList.add('mini');
+  let qs=id==='final'?shuffle(Object.values(DATA.quiz).flat()):shuffle(DATA.quiz[id]);
+  Q={id,qs:qs.map(q=>({q:q[0],opts:shuffle(q[1].map((t,i)=>({t,ok:i===q[2]}))),exp:q[3]})),i:0,score:0,wrong:[],answered:false};
+  showQ();
+}
+function showQ(){
+  header();const q=Q.qs[Q.i];const title=Q.id==='final'?'Simulacro final':'Prueba · Módulo '+Q.id;
+  $('app').innerHTML=`<button class="back" id="bk">← Salir de la prueba</button><div class="q">
+   <div class="qtop"><span>${title}</span><span>${Q.i+1}/${Q.qs.length} · ${Q.score} aciertos</span></div>
+   <div class="bar" style="margin-top:8px"><i style="width:${100*Q.i/Q.qs.length}%"></i></div>
+   <h2>${esc(q.q)}</h2>${q.opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o.t)}</button>`).join('')}<div id="fb"></div></div>`;
+  $('bk').onclick=()=>go(Q.id==='final'?'':'modulo-'+Q.id);
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.k));
+  scrollTo(0,0);
+}
+function answer(k){
+  if(Q.answered)return;Q.answered=true;const q=Q.qs[Q.i],btns=document.querySelectorAll('.opt');
+  q.opts.forEach((o,j)=>{if(o.ok)btns[j].classList.add('ok')});
+  const good=q.opts[k].ok;if(good)Q.score++;else{btns[k].classList.add('bad');Q.wrong.push(q)}
+  $('fb').innerHTML=`<div class="exp"><b>${good?'¡Correcto!':'No es correcta.'}</b> ${esc(q.exp)}</div><button class="cta" id="nx">${Q.i+1<Q.qs.length?'Siguiente pregunta':'Ver resultado'}</button>`;
+  $('nx').onclick=()=>{Q.answered=false;Q.i++;Q.i<Q.qs.length?showQ():result()};
+  $('nx').focus();
+}
+function result(){
+  const n=Q.qs.length,pct=Math.round(100*Q.score/n),ok=pct>=80,prev=S.best[Q.id];
+  if(prev==null||Q.score>prev){S.best[Q.id]=Q.score;save()}
+  header();
+  $('app').innerHTML=`<div class="res ${ok?'pass':''}"><div class="big">${pct}%</div><h2>${ok?'¡Aprobado!':'Todavía no: hace falta el 80 %'}</h2>
+   <p>${Q.score} de ${n} aciertos · +${Q.score*10} puntos${prev!=null&&Q.score<=prev?' (tu mejor nota sigue siendo '+prev+'/'+n+')':''}</p></div>
+   <button class="cta" id="again">Repetir la prueba</button>
+   <button class="cta sec" id="home">Volver a los módulos</button>
+   ${Q.wrong.length?`<div class="rev"><h3 style="margin-top:22px">Repasa tus fallos</h3>${Q.wrong.map(w=>`<div><b>✗</b> ${esc(w.q)}<br><span style="color:var(--mut)">${esc(w.opts.find(o=>o.ok).t)} — ${esc(w.exp)}</span></div>`).join('')}</div>`:''}`;
+  $('again').onclick=()=>startQuiz(Q.id);$('home').onclick=()=>go('');
+  scrollTo(0,0);
+}
+function go(h){if(location.hash.slice(1)===h)route();else location.hash=h}
+function route(){
+  const h=location.hash.slice(1);let m;
+  if(m=h.match(/^modulo-([1-5])$/))modView(+m[1]);
+  else if(m=h.match(/^quiz-([1-5]|final)$/))startQuiz(m[1]==='final'?'final':+m[1]);
+  else home();
+}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body></html>
