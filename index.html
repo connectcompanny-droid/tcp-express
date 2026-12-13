@@ -173,6 +173,38 @@ main{max-width:620px;margin:0 auto;padding:16px 16px calc(110px + var(--safe))}
 .scn{display:block;width:100%;text-align:left;margin-top:10px}
 .why{margin-top:10px;padding:12px;border-radius:14px;background:var(--card);color:var(--ink);font-weight:700;font-size:15px;white-space:pre-wrap}
 body.auth #top,body.auth #nav{display:none}
+/* ---- Guerson: personaje, tour y asistente flotante */
+.gmo{display:block;flex:none}
+.gmo .eye{transform-box:fill-box;transform-origin:center;animation:gblink 4.5s infinite}
+.gmo .hand{transform-box:fill-box;transform-origin:30% 90%;animation:gwave 1.6s ease-in-out infinite}
+@keyframes gblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes gwave{0%,100%{transform:rotate(0)}25%{transform:rotate(-18deg)}75%{transform:rotate(14deg)}}
+@keyframes gpop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+#gfab{position:fixed;right:14px;bottom:calc(78px + var(--safe));z-index:7;width:66px;height:66px;border-radius:50%;background:var(--card);border:3px solid var(--sky);box-shadow:0 4px 0 var(--skyd),0 8px 20px rgba(0,0,0,.18);display:grid;place-items:center;padding:0;overflow:hidden}
+#gfab .dot{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:var(--sun);color:#2b3440;font-size:12px;font-weight:900;display:grid;place-items:center;border:2px solid var(--card)}
+#gfab:active{transform:translateY(3px)}
+body.auth #gfab,body.t-guerson #gfab,body.t-quiz #gfab{display:none}
+#gpanel{position:fixed;inset:0;z-index:25;background:rgba(10,20,30,.45);display:flex;align-items:flex-end;justify-content:center}
+#gpanel .pn{background:var(--bg);width:100%;max-width:620px;height:min(82vh,720px);border-radius:24px 24px 0 0;display:flex;flex-direction:column;animation:gpop .22s ease-out;padding-bottom:var(--safe)}
+#gpanel .ph{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:2px solid var(--line)}
+#gpanel .ph h3{margin:0;font-size:19px}#gpanel .ph p{margin:0;font-size:13px}
+#gpanel .ph .x{margin-left:auto;width:42px;height:42px;border-radius:12px;font-size:26px;font-weight:900;color:var(--mut)}
+#gpanel .bd{flex:1;overflow-y:auto;padding:4px 14px 10px}
+#gpanel .composer{position:static;padding:10px 14px;margin:0;border-top:2px solid var(--line)}
+.gask{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;margin-top:14px}
+.gask form{display:flex;gap:8px;margin-top:8px}.gask input{flex:1;min-width:0}
+.gask button.s{flex:none;width:50px;border-radius:14px;background:var(--sky);color:#fff;font-weight:900;box-shadow:0 3px 0 var(--skyd)}
+#tour{position:fixed;inset:0;z-index:40}
+#tour .spot{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(8,16,26,.72);border:3px solid var(--sun);transition:all .3s ease;pointer-events:none}
+#tour .spot.none{width:0;height:0;left:50%;top:50%;border:0}
+#tour .tb{position:fixed;left:50%;transform:translateX(-50%);width:min(92vw,420px);background:var(--card);border-radius:22px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.3);animation:gpop .25s ease-out}
+#tour .tr{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start}
+#tour h3{margin:2px 0 4px;font-size:19px}#tour p{margin:0;font-weight:700;line-height:1.45}
+#tour .dots{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}#tour .dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}#tour .dots i.on{background:var(--sky);width:22px;border-radius:5px}
+#tour .tf{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}#tour .tf .btn{margin-top:8px;min-height:48px;font-size:15px}
+.auth-box .gmo{margin:6px auto 0}
+.gz .av{background:none!important;box-shadow:none!important;width:58px!important;height:58px!important}
+
 .auth-box{max-width:420px;margin:0 auto;padding-top:20px}
 .fl{display:block;font-weight:900;font-size:14px;margin-top:12px}.fl input{margin-top:6px}
 </style>
@@ -232,6 +264,7 @@ function inicio(){
     <span class="lvl">Nivel ${L.i+1} · ${L.name}</span>
     <div class="pbar" style="margin-top:12px;background:rgba(255,255,255,.25)"><i style="width:${pct*100}%;background:var(--sun)"></i></div></div>
     <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="9"/><circle cx="50" cy="50" r="46" fill="none" stroke="#ffc800" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-gp)}"/></svg><b>${dx}<small>de ${goal} XP hoy</small></b></div></section>
+   <div class="card gask">${mascot(64,true)}<div><b>¿Tienes una duda?</b><div class="mut" style="font-size:14px">Pregúntale a Guerson, tu copiloto con IA.</div><form id="hq"><input class="search" id="hqi" maxlength="800" placeholder="Ej. ¿Qué es una TCP?" autocomplete="off" aria-label="Pregunta para Guerson"><button class="s" aria-label="Preguntar">➤</button></form></div></div>
    ${nv?`<button class="card cont" id="cont"><img src="v/v${nv.id}.jpg" alt=""><div><span class="tag">Continúa · Módulo ${nv.module}</span><h3>${esc(nv.title)}</h3><p class="mut" style="margin:4px 0 0">Vídeo de 1 minuto · +20 XP</p></div></button>`
        :`<button class="card cont" id="cont"><div style="width:96px;height:96px;border-radius:50%;background:#2b3440;display:grid;place-items:center;color:#ffc800;font-size:40px;font-weight:900">100</div><div><span class="tag">Has visto todo</span><h3>Haz el simulacro final</h3><p class="mut" style="margin:4px 0 0">${SIM_N} preguntas · aprueba con el 80 %</p></div></button>`}
    ${errIds().length?`<button class="card cont" id="errs" style="grid-template-columns:64px minmax(0,1fr)"><div style="width:64px;height:64px;border-radius:18px;background:var(--bad);display:grid;place-items:center;color:#fff;font-size:28px;font-weight:900">${errIds().length}</div><div><span class="tag" style="color:var(--bad)">Mis errores</span><h3>Repasa las preguntas que fallaste</h3><p class="mut" style="margin:4px 0 0">Desaparecen cuando las aciertas</p></div></button>`:''}
@@ -245,8 +278,8 @@ function inicio(){
    <h2 class="sec-t">Medallas</h2><p class="mut" style="margin:0 0 12px">${BADGES.filter(b=>b[2]()).length} de ${BADGES.length} conseguidas</p>
    <div class="badges">${BADGES.map(b=>`<div class="bdg ${b[2]()?'':'off'}"><div class="md" style="background:${b[3]}"><svg viewBox="0 0 24 24"><path fill="#fff" d="${b[4]}"/></svg></div>${b[0]}<div class="mut" style="font-weight:700;font-size:11.5px">${b[1]}</div></div>`).join('')}</div>
    ${passed('final')?`<button class="btn sun" id="cert" style="margin-top:24px">Descargar mi certificado</button>`:''}
-   <div class="card" style="margin-top:26px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>${esc(S.name)}</b><div class="mut" style="font-size:14px">Usuario: ${esc(S.user)}${S.className?' · Grupo: '+esc(S.className):''} · progreso guardado en la nube</div></div><button class="chip" id="out">Salir</button></div>`;
-  $('out').onclick=logout;
+   <div class="card" style="margin-top:26px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>${esc(S.name)}</b><div class="mut" style="font-size:14px">Usuario: ${esc(S.user)}${S.className?' · Grupo: '+esc(S.className):''} · progreso guardado en la nube</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="chip" id="tut">Ver tutorial</button><button class="chip" id="out">Salir</button></div></div>`;
+  $('out').onclick=logout;$('tut').onclick=()=>{scrollTo(0,0);tour()};$('hq').onsubmit=e=>{e.preventDefault();const t=$('hqi').value.trim();openG(t||undefined)};
   $('cont').onclick=()=>nv?go('clase-'+nv.id):go('prueba-final');if($('errs'))$('errs').onclick=()=>go('errores');document.querySelectorAll('#app [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   if($('jf'))$('jf').onsubmit=async e=>{e.preventDefault();try{const r=await rpc('tcp_join_class',{p_token:S.token,p_code:$('jc').value});S.classCode=r.class_code;S.className=r.class_name;save();inicio()}catch(err){$('je').textContent=String(err.message).includes('bad_class')?'Código no válido. Pídelo a tu profesor.':'No se pudo conectar.'}};
   if($('cert'))$('cert').onclick=cert;
@@ -331,7 +364,7 @@ const SCN=['Un pasajero se niega a poner el móvil en modo avión y empieza a gr
 let GZ={mode:'chat',msgs:[],scn:null,busy:false,left:null};
 function guersonView(mode){
   if(mode)GZ.mode=mode;
-  const head=`<div class="gz"><div class="av">G</div><div><h1 style="font-size:26px">Guerson</h1><p class="mut" style="margin:2px 0 0;font-size:14px">Tu asistente de IA del curso. Puede equivocarse: ante la duda, manda el manual.</p></div></div>
+  const head=`<div class="gz"><div class="av">${mascot(58)}</div><div><h1 style="font-size:26px">Guerson</h1><p class="mut" style="margin:2px 0 0;font-size:14px">Tu asistente de IA del curso. Puede equivocarse: ante la duda, manda el manual.</p></div></div>
    <div class="chips" style="margin-top:14px">${[['chat','Pregúntame'],['rol','Situación real'],['plan','Mi plan']].map(([k,t])=>`<button class="chip ${GZ.mode===k?'on':''}" data-gm="${k}">${t}</button>`).join('')}</div>`;
   if(GZ.mode==='plan'){
     $('app').innerHTML=head+`<div class="card"><h3>Plan de estudio personalizado</h3><p class="mut" style="margin:4px 0 10px">Guerson lo crea con tus puntos débiles y la fecha de tu examen.</p>
@@ -440,9 +473,91 @@ async function cert(){
 }
 function alert2(t){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="box"><p>${esc(t)}</p><button class="btn" id="ok2">Vale</button></div>`;document.body.append(m);$('ok2').onclick=()=>m.remove()}
 function confetti(n){const c=document.createElement('div');c.className='conf';const cols=['#1cb0f6','#ffc800','#58cc02','#ff5c8a','#ff9600'];for(let i=0;i<n;i++){const p=document.createElement('i');p.style.left=Math.random()*100+'%';p.style.background=cols[i%5];p.style.animationDelay=Math.random()*.6+'s';p.style.animationDuration=1.8+Math.random()*1.4+'s';c.append(p)}document.body.append(c);setTimeout(()=>c.remove(),3600)}
+
+// ---------- Guerson: personaje
+function mascot(sz,wave){return `<svg class="gmo" width="${sz}" height="${sz}" viewBox="0 0 120 120" aria-hidden="true">
+<circle cx="60" cy="60" r="60" fill="#d9f1fd"/>
+<path d="M14 120c2-24 20-36 46-36s44 12 46 36z" fill="#1f3b63"/>
+<path d="M46 86l14 20 14-20z" fill="#fff"/><path d="M56 92h8l-2 12h-4z" fill="#ffc800"/>
+<path d="M30 100l10-10M90 100l-10-10" stroke="#ffc800" stroke-width="3" stroke-linecap="round"/>
+<rect x="52" y="74" width="16" height="14" rx="6" fill="#e9b48c"/>
+<circle cx="60" cy="56" r="27" fill="#f3c7a1"/>
+<circle cx="33" cy="58" r="5" fill="#e9b48c"/><circle cx="87" cy="58" r="5" fill="#e9b48c"/>
+<path d="M34 46c2-16 14-24 26-24s24 8 26 24c-8-5-16-6-26-6s-18 1-26 6z" fill="#3a2a20"/>
+<path d="M30 40c4-14 16-22 30-22s26 8 30 22z" fill="#1cb0f6"/>
+<rect x="28" y="38" width="64" height="7" rx="3.5" fill="#15476e"/>
+<path d="M50 28h20l-4 5h-12z" fill="#ffc800"/><circle cx="60" cy="28" r="3" fill="#fff"/>
+<ellipse class="eye" cx="50" cy="56" rx="3.6" ry="4.6" fill="#2b3440"/><ellipse class="eye" cx="70" cy="56" rx="3.6" ry="4.6" fill="#2b3440"/>
+<circle cx="51.2" cy="54.4" r="1.2" fill="#fff"/><circle cx="71.2" cy="54.4" r="1.2" fill="#fff"/>
+<circle cx="44" cy="65" r="4" fill="#ff9aa2" opacity=".55"/><circle cx="76" cy="65" r="4" fill="#ff9aa2" opacity=".55"/>
+<path d="M51 66q9 9 18 0" fill="none" stroke="#7a3b2e" stroke-width="3" stroke-linecap="round"/>
+${wave?`<g class="hand"><path d="M96 104l8-30" stroke="#1f3b63" stroke-width="11" stroke-linecap="round"/><circle cx="105" cy="70" r="7.5" fill="#f3c7a1"/></g>`:''}
+</svg>`}
+
+// ---------- Guerson: asistente flotante (en cualquier pantalla)
+const APPCTX='Contexto (no lo repitas): estás dentro de la app TCP Express. Pestañas: Inicio (progreso, racha, XP, medallas, puntos débiles), Curso (5 módulos, 11 vídeos de 1 minuto, prueba de 15 preguntas por módulo, simulacro de 100 preguntas y examen cronometrado de 100 min, se aprueba con el 80 %), Repasar (tarjetas de memoria), Glosario, Guerson (chat, situaciones reales y plan de estudio) y Ranking. XP: 20 por vídeo, 10 por cada acierto en el mejor intento de cada módulo, 5 por acierto en el simulacro, 2 por tarjeta dominada. "Mis errores" en Inicio repasa lo fallado. El certificado se descarga al aprobar el simulacro final. Si olvidan la contraseña, la restablece el profesor. Responde breve y en español.';
+const HELP=[
+ ['¿Cómo uso la app?','Es muy fácil:\n1. Ve a **Curso** y mira el vídeo de 1 minuto de cada clase.\n2. Al terminar un módulo, haz su **prueba** (15 preguntas, apruebas con el 80 %).\n3. Repasa con las **tarjetas** y el **Glosario**.\n4. Cuando acabes los 5 módulos, haz el **simulacro final** de 100 preguntas.\nY si tienes una duda, pregúntame aquí cuando quieras.'],
+ ['¿Cómo gano XP?','Ganas XP así:\n• 20 XP por cada vídeo visto\n• 10 XP por cada acierto en tu mejor intento de cada módulo\n• 5 XP por cada acierto en el simulacro final\n• 2 XP por cada tarjeta que dominas\nCon XP subes de nivel (de Pasajero a Jefe de cabina) y en el **Ranking**.'],
+ ['¿Cómo consigo el certificado?','Aprueba el **simulacro final** con el 80 % o más. Después aparece el botón **Descargar mi certificado** en Inicio. Lleva un código que cualquiera puede verificar.'],
+ ['Ver el tutorial otra vez',null]
+];
+let QA={msgs:[],busy:false,left:null};
+function fab(){if($('gfab'))return;const b=document.createElement('button');b.id='gfab';b.setAttribute('aria-label','Pregunta a Guerson');b.innerHTML=mascot(60)+'<span class="dot">?</span>';b.onclick=()=>openG();document.body.append(b)}
+function openG(q){closeG();const m=document.createElement('div');m.id='gpanel';m.innerHTML=`<div class="pn" role="dialog" aria-label="Guerson"><div class="ph">${mascot(46)}<div><h3>Guerson</h3><p class="mut">Tu copiloto · dudas del temario o de la app</p></div><button class="x" id="gcl" aria-label="Cerrar">×</button></div><div class="bd" id="gbd"></div>
+ <form class="composer" id="gcf"><input class="search" id="gci" maxlength="800" placeholder="Escribe tu pregunta…" autocomplete="off" aria-label="Mensaje para Guerson"><button aria-label="Enviar">➤</button></form></div>`;
+ document.body.append(m);m.onclick=e=>{if(e.target===m)closeG()};$('gcl').onclick=closeG;
+ $('gcf').onsubmit=e=>{e.preventDefault();const t=$('gci').value.trim();if(t){$('gci').value='';ask(t)}};
+ drawQA();if(q)ask(q);else setTimeout(()=>{const i=$('gci');if(i&&matchMedia('(pointer:fine)').matches)i.focus()},50)}
+function closeG(){const m=$('gpanel');if(m)m.remove()}
+function drawQA(){const bd=$('gbd');if(!bd)return;const nm=S.name?', '+esc(S.name.split(' ')[0]):'';
+ bd.innerHTML=`<div class="msgs"><div class="bub g">¡Hola${nm}! Soy Guerson ✈️ Te ayudo con el temario de TCP y con cualquier duda de cómo usar la app. ¿Qué necesitas?</div>${QA.msgs.map(m=>`<div class="bub ${m.role==='user'?'me':'g'}">${fmt(m.text)}</div>`).join('')}${QA.busy?'<div class="bub g typing">Guerson está escribiendo…</div>':''}</div>
+ ${QA.busy?'':`<div class="sug">${(QA.msgs.length?[]:['¿Qué es el modelo SHELL?','¿Qué hago en una despresurización?']).concat(HELP.map(h=>h[0])).map(t=>`<button class="chip" data-q="${esc(t)}">${esc(t)}</button>`).join('')}${QA.msgs.length?'<button class="chip" id="gfull">Abrir el chat completo</button>':''}</div>`}
+ ${QA.left!=null?`<p class="mut" style="font-size:12.5px;text-align:center;margin:8px 0 0">Te quedan ${QA.left} mensajes con IA hoy</p>`:''}`;
+ bd.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>ask(b.dataset.q));
+ if($('gfull'))$('gfull').onclick=()=>{GZ.mode='chat';GZ.scn=null;GZ.msgs=QA.msgs.filter(m=>!m.local&&!m.err).map(m=>({role:m.role,text:m.text}));closeG();go('guerson')};
+ bd.scrollTop=bd.scrollHeight}
+async function ask(t){if(QA.busy)return;const h=HELP.find(x=>x[0]===t);
+ if(h&&!h[1]){closeG();go('inicio');setTimeout(tour,250);return}
+ QA.msgs.push({role:'user',text:t,local:!!h});
+ if(h){QA.msgs.push({role:'model',text:h[1],local:true});drawQA();return}
+ QA.busy=true;drawQA();
+ const hist=QA.msgs.filter(m=>!m.local&&!m.err).slice(-10).map(m=>({role:m.role,text:m.text}));
+ try{const r=await guerson('chat',{mode:'chat',messages:[{role:'user',text:APPCTX},{role:'model',text:'Entendido.'},...hist]});QA.msgs.push({role:'model',text:r.text});QA.left=r.left}
+ catch(e){QA.msgs[QA.msgs.length-1].err=true;QA.msgs.push({role:'model',text:gErr(e),err:true})}
+ QA.busy=false;drawQA()}
+
+// ---------- Guerson: tutorial de bienvenida
+const TOUR=[
+ [null,'¡Bienvenido a bordo!','Soy Guerson, tu copiloto en TCP Express. Te enseño la app en menos de un minuto. Puedes saltarlo cuando quieras.'],
+ ['.st-fire,.st-xp','Tu racha y tus XP','El fuego cuenta los días seguidos que estudias y el rayo tus puntos de experiencia. ¡Estudia un poco cada día para no perder la racha!'],
+ ['#nav [data-t=inicio]','Inicio','Aquí ves tu progreso, tu objetivo del día, tus puntos débiles y "Mis errores" para repasar lo que fallaste.'],
+ ['#nav [data-t=curso]','Curso','El camino de estudio: 11 vídeos de 1 minuto en 5 módulos. Después de cada módulo hay una prueba; apruebas con el 80\u00a0%. Al final, el simulacro de 100 preguntas.'],
+ ['#nav [data-t=repasar]','Repasar','Tarjetas de memoria para fijar lo importante. Marca las que ya te sabes y repite las demás.'],
+ ['#nav [data-t=glosario]','Glosario','Todos los términos y siglas del curso, con buscador.'],
+ ['#nav [data-t=guerson]','Guerson IA','Mi pestaña: pregúntame dudas, practica situaciones reales de cabina y pídeme un plan de estudio para tu fecha de examen.'],
+ ['#nav [data-t=ranking]','Ranking','Compite con tus compañeros de grupo. Cuanto más estudias, más subes.'],
+ ['#gfab','Siempre a tu lado','Este botón está en todas las pantallas. Tócalo cuando tengas una pregunta, del temario o de la app.'],
+ [null,'¡Listo para despegar!','Empieza por la primera clase del Curso. ¡Mucho ánimo, vas a aprobar!']
+];
+const tourKey=()=>'tcpx-tour-'+(S.user||'');
+function tour(i){i=i||0;let t=$('tour');if(!t){t=document.createElement('div');t.id='tour';t.innerHTML='<div class="spot"></div><div class="tb" role="dialog" aria-live="polite"></div>';document.body.append(t);
+  t._k=e=>{if(e.key==='Escape')endTour()};addEventListener('keydown',t._k);t._r=()=>tour(t._i);addEventListener('resize',t._r)}
+ t._i=i;const [sel,h,txt]=TOUR[i],sp=t.querySelector('.spot'),tb=t.querySelector('.tb'),last=i===TOUR.length-1;
+ const els=sel?[...document.querySelectorAll(sel)].filter(e=>e.offsetParent||getComputedStyle(e).position==='fixed'):[];
+ let r=null;if(els.length){const rs=els.map(e=>e.getBoundingClientRect());r={l:Math.min(...rs.map(x=>x.left))-6,t:Math.min(...rs.map(x=>x.top))-6,r:Math.max(...rs.map(x=>x.right))+6,b:Math.max(...rs.map(x=>x.bottom))+6}}
+ if(r){sp.className='spot';Object.assign(sp.style,{left:r.l+'px',top:r.t+'px',width:(r.r-r.l)+'px',height:(r.b-r.t)+'px'})}else{sp.className='spot none';sp.removeAttribute('style')}
+ tb.innerHTML=`<div class="tr">${mascot(72,i===0||last)}<div><span class="tag">Paso ${i+1} de ${TOUR.length}</span><h3>${h}</h3><p>${txt}</p></div></div>
+  <div class="dots">${TOUR.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div>
+  <div class="tf">${last?`<button class="btn ghost" id="tbk">Atrás</button>`:`<button class="btn ghost" id="tsk">Saltar</button>`}<button class="btn ${last?'ok':''}" id="tnx">${last?'¡Vamos!':i===0?'Empezar':'Siguiente'}</button></div>`;
+ tb.style.animation='none';tb.offsetHeight;tb.style.animation='';
+ const H=innerHeight;if(!r)tb.style.top=Math.max(20,(H-tb.offsetHeight)/2)+'px';else if(r.t>H/2)tb.style.top=Math.max(12,r.t-tb.offsetHeight-14)+'px';else tb.style.top=Math.min(H-tb.offsetHeight-12,r.b+14)+'px';
+ if($('tsk'))$('tsk').onclick=endTour;if($('tbk'))$('tbk').onclick=()=>tour(i-1);
+ $('tnx').onclick=()=>{if(last){endTour();if(nextVideo())go('curso')}else tour(i+1)};$('tnx').focus()}
+function endTour(){const t=$('tour');if(t){removeEventListener('keydown',t._k);removeEventListener('resize',t._r);t.remove()}try{localStorage.setItem(tourKey(),'1')}catch(e){}}
 // ---------- routing
 const TABS={inicio,curso,repasar:()=>repasar(),glosario,ranking,guerson:()=>guersonView()};
-function go(h){closeSheet();if(location.hash.slice(1)===h)route();else location.hash=h}
+function go(h){closeSheet();closeG();if(location.hash.slice(1)===h)route();else location.hash=h}
 function route(){
   closeSheet();const h=location.hash.slice(1)||'inicio';let m,tab=h;
   if(m=h.match(/^clase-(\d+)$/)){clase(+m[1]);tab='curso'}
@@ -451,15 +566,16 @@ function route(){
   else if(h==='errores'){prueba('errores');tab='inicio'}
   else (TABS[h]||inicio)();
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  document.body.classList.toggle('t-guerson',h==='guerson');document.body.classList.toggle('t-quiz',/^(prueba-|examen|errores)/.test(h));fab();
   top();scrollTo(0,0);
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 addEventListener('hashchange',()=>{if(S.token)route()});
-function logout(){D._extra=D._extra;S={name:'',id:S.id,seen:{},best:{},known:{},days:{},xpDay:{},miss:{},hit:{},last:{},lastXp:0};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}authScreen()}
+function logout(){closeG();const tt=$('tour');if(tt)tt.remove();D._extra=D._extra;S={name:'',id:S.id,seen:{},best:{},known:{},days:{},xpDay:{},miss:{},hit:{},last:{},lastXp:0};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}authScreen()}
 function authScreen(mode){
   mode=mode||'in';document.body.classList.add('auth');
-  $('app').innerHTML=`<div class="auth-box"><svg viewBox="0 0 32 32" style="width:76px;height:76px;display:block;margin:10px auto 0"><circle cx="16" cy="16" r="16" fill="#1cb0f6"/><path d="M7 18l18-7-6 13-3-5-9-1z" fill="#fff"/></svg>
-   <h1 style="text-align:center;font-size:30px;margin-top:14px">TCP Express</h1><p class="mut" style="text-align:center;margin:6px 0 18px">Prepara el examen de Tripulante de Cabina de Pasajeros</p>
+  $('app').innerHTML=`<div class="auth-box">${mascot(104,true)}
+   <h1 style="text-align:center;font-size:30px;margin-top:14px">TCP Express</h1><p class="mut" style="text-align:center;margin:6px 0 18px">Soy <b>Guerson</b>, tu copiloto. Te ayudo a preparar el examen de Tripulante de Cabina de Pasajeros.</p>
    <div class="two" style="margin-bottom:6px"><button class="chip ${mode==='in'?'on':''}" id="mIn">Entrar</button><button class="chip ${mode==='up'?'on':''}" id="mUp">Crear cuenta</button></div>
    <form id="af">${mode==='up'?'<label class="fl">Nombre y apellido<input class="search" id="aN" maxlength="40" autocomplete="name" required></label>':''}
    <label class="fl">Usuario<input class="search" id="aU" maxlength="30" autocapitalize="none" autocomplete="username" placeholder="ej. lucia.martin" required></label>
@@ -476,6 +592,7 @@ function authScreen(mode){
 }
 async function start(r){document.body.classList.remove('auth');S.token=r.token;S.user=r.username;S.name=r.name;merge(r.state);
   if(!('class_code' in r)){try{const x=await rpc('tcp_session',{p_token:r.token});if(x)r=x}catch(e){}}S.classCode=r.class_code||'';S.className=r.class_name||'';await loadExtra();S.lastXp=xp();save();route();
+  let seenT=false;try{seenT=!!localStorage.getItem(tourKey())}catch(e){}if(!seenT)setTimeout(()=>{if(!$('tour'))tour()},500);
   clearTimeout(syncT);rpc('tcp_save',{p_token:S.token,p_state:cloudState(),p_xp:xp()}).catch(()=>{})}
 (async()=>{
   if(!S.token){authScreen();return}
