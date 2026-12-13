@@ -67,7 +67,11 @@ const rpc=async(fn,body)=>{const r=await fetch(API.url+'/rest/v1/rpc/'+fn,{metho
 const testN=m=>m==='final'?100:Math.min(15,D.quiz[m].length);
 const passed=(st,m)=>st.best&&st.best[m]!=null&&st.best[m]/testN(m)>=.8;
 const ago=d=>{const s=(Date.now()-new Date(d))/1000;if(s<3600)return Math.max(1,Math.round(s/60))+' min';if(s<86400)return Math.round(s/3600)+' h';return Math.round(s/86400)+' días'};
-let ST=[],CL=[],QS=[],CE=[],VIEW='res',FIL='';
+let ST=[],CL=[],QS=[],CE=[],AIS=null,VIEW='res',FIL='',GEN=[];
+const FN=API.url+'/functions/v1/guerson';
+async function gz(action,body){const r=await fetch(FN,{method:'POST',headers:{apikey:API.key,'Content-Type':'application/json'},body:JSON.stringify({action,token:T,...body})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||'server');return j}
+const gzErr=e=>{const m=String(e.message);return m==='no_key'?'Primero guarda la clave de Gemini.':m==='bad_key'?'La clave de Gemini no es válida.':m==='busy'?'Gemini está saturado (límite gratuito). Espera un minuto.':m==='parse'?'La IA no devolvió preguntas válidas. Prueba con una foto más nítida.':'No se pudo conectar con Guerson ('+m+').'};
+const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^\s*[*-] /gm,'• ');
 const VURL=new URL('verificar.html',location.href).href.split('#')[0].split('?')[0];
 const vlink=c=>VURL+'?c='+encodeURIComponent(c);
 async function share(url,title,btn){try{if(navigator.share){await navigator.share({title,url});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);flash(btn,'Enlace copiado')}catch(e){flash(btn,'No se pudo copiar')}}
@@ -89,13 +93,13 @@ async function boot(){
     catch(err){const m=String(err.message);$('le').textContent=m.includes('bad_login')?'Contraseña incorrecta.':m.includes('pass_short')?'Mínimo 8 caracteres.':m.includes('admin_exists')?'Ya existe una contraseña de profesor.':'No se pudo conectar.'}};
 }
 async function load(){
-  [ST,CL,QS,CE]=await Promise.all([rpc('tcp_admin_students2',{p_token:T}),rpc('tcp_admin_classes',{p_token:T}),rpc('tcp_admin_questions',{p_token:T}),rpc('tcp_admin_certs',{p_token:T}).catch(()=>[])]);ST=ST.map(s=>({...s,state:s.state||{}}));
+  [ST,CL,QS,CE]=await Promise.all([rpc('tcp_admin_students2',{p_token:T}),rpc('tcp_admin_classes',{p_token:T}),rpc('tcp_admin_questions',{p_token:T}),rpc('tcp_admin_certs',{p_token:T}).catch(()=>[])]);AIS=await rpc('tcp_admin_ai_status',{p_token:T}).catch(()=>null);ST=ST.map(s=>({...s,state:s.state||{}}));
   $('hdr').innerHTML=`<div class="row"><button class="btn w" id="rf">Actualizar</button><button class="btn w" id="pw">Contraseña</button><button class="btn w" id="lo">Salir</button></div>`;
   $('rf').onclick=load;$('lo').onclick=()=>{T=null;try{localStorage.removeItem(TK)}catch(_){}boot()};$('pw').onclick=changePw;
   show();
 }
-function show(){if(VIEW==='cer')certs();else if(VIEW==='tur')turmas();else if(VIEW==='pre')preguntas();else draw()}
-const tabs=()=>`<div class="row" style="margin-bottom:16px">${[['res','Resumen'],['tur','Grupos ('+CL.length+')'],['pre','Preguntas ('+QS.filter(q=>q.active).length+' nuevas)'],['cer','Certificados ('+CE.length+')']].map(([k,t])=>`<button class="btn ${VIEW===k?'':'gh'}" data-v="${k}">${t}</button>`).join('')}</div>`;
+function show(){if(VIEW==='ia')iaView();else if(VIEW==='cer')certs();else if(VIEW==='tur')turmas();else if(VIEW==='pre')preguntas();else draw()}
+const tabs=()=>`<div class="row" style="margin-bottom:16px">${[['res','Resumen'],['tur','Grupos ('+CL.length+')'],['pre','Preguntas ('+QS.filter(q=>q.active).length+' nuevas)'],['cer','Certificados ('+CE.length+')'],['ia','Guerson IA']].map(([k,t])=>`<button class="btn ${VIEW===k?'':'gh'}" data-v="${k}">${t}</button>`).join('')}</div>`;
 const bindTabs=()=>document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;show()});
 const cname=c=>(CL.find(x=>x.code===c)||{}).name||'';
 function stats(s){const st=s.state;return{videos:Object.values(st.seen||{}).filter(Boolean).length,mods:D.modules.filter(m=>passed(st,m.id)).length,sim:st.best&&st.best.final!=null?st.best.final:null,days:Object.keys(st.days||{}).length}}
@@ -146,6 +150,36 @@ function certs(){
   $('vc').onclick=e=>copy(VURL,e.target);$('vs').onclick=e=>share(VURL,'Verificar certificado TCP Express',e.target);
   document.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>copy(vlink(b.dataset.cc),b));
   document.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>share(vlink(b.dataset.sh),'Certificado TCP Express de '+b.dataset.nm,b));
+}
+function iaView(){
+  const on=AIS&&AIS.has_key;
+  $('app').innerHTML=tabs()+`<div class="grid2" style="margin-top:0">
+   <div class="card"><h2>Activar Guerson</h2><p class="mut">Guerson usa la IA gratuita de Google (Gemini). Crea una clave gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> y pégala aquí. Se guarda en el servidor y los alumnos nunca la ven.</p>
+    <p><b>Estado:</b> ${on?'<span class="pill" style="background:var(--ok)">Activado</span>':'<span class="pill" style="background:var(--bad)">Sin clave</span>'}${AIS?` · ${AIS.used_today} usos hoy · ${AIS.cached} explicaciones guardadas`:''}</p>
+    <div class="row"><input class="in-f" id="ak" type="password" autocomplete="off" placeholder="${on?'Pegar una clave nueva para cambiarla':'Pega aquí tu clave de Gemini'}" style="flex:1;min-width:200px" aria-label="Clave de Gemini"><button class="btn" id="aks">Guardar</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn gh" id="akt">Probar conexión</button></div><p class="err" id="ake"></p></div>
+   <div class="card"><h2>Informe de la clase</h2><p class="mut">Guerson analiza el progreso y los fallos de tus alumnos${FIL?' del grupo seleccionado':''} y te propone qué reforzar esta semana.</p><button class="btn" id="rp">Generar informe</button><div id="rpo" style="margin-top:12px"></div></div></div>
+   <div class="card" style="margin-top:16px"><h2>Crear preguntas desde una foto del manual</h2><p class="mut">Haz una foto nítida de una página. Guerson propone preguntas basadas solo en esa página; revisa y guarda las que quieras.</p>
+    <div class="row"><select class="in-f" id="gm" style="max-width:340px" aria-label="Módulo">${D.modules.map(m=>`<option value="${m.id}">M${m.id} · ${esc(m.title)}</option>`).join('')}</select><select class="in-f" id="gn" style="max-width:140px" aria-label="Número de preguntas">${[4,6,8,10].map(n=>`<option ${n===6?'selected':''}>${n}</option>`).join('')}</select>
+    <label class="btn gh" style="display:inline-grid;place-items:center">Elegir foto<input type="file" id="gf" accept="image/*" style="display:none"></label></div>
+    <div id="gp" style="margin-top:12px"></div><div id="go"></div></div>`;
+  bindTabs();
+  $('aks').onclick=async()=>{const v=$('ak').value.trim();if(v.length<20){$('ake').textContent='La clave parece incompleta.';return}try{await rpc('tcp_admin_set_ai_key',{p_token:T,p_key:v});$('ak').value='';AIS=await rpc('tcp_admin_ai_status',{p_token:T});iaView();$('ake').style.color='var(--ok)';$('ake').textContent='Clave guardada. Pulsa "Probar conexión".'}catch(e){$('ake').textContent='No se pudo guardar la clave.'}};
+  $('akt').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Probando…';try{const r=await gz('status',{});$('ake').style.color='var(--ok)';$('ake').textContent='Conexión correcta. Modelo: '+r.model}catch(err){$('ake').style.color='var(--bad)';$('ake').textContent=gzErr(err)}b.disabled=false;b.textContent='Probar conexión'};
+  $('rp').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Guerson está analizando…';
+    const L=FIL?ST.filter(s=>s.class_code===FIL):ST,QI=QIDX(),agg={};L.forEach(s=>{for(const[k,v]of Object.entries(s.state.miss||{})){agg[k]=agg[k]||{m:0,h:0};agg[k].m+=v}for(const[k,v]of Object.entries(s.state.hit||{})){agg[k]=agg[k]||{m:0,h:0};agg[k].h+=v}});
+    const data={alumnos:L.map(s=>{const x=stats(s);return{nombre:s.name,xp:s.xp,videos:x.videos+'/11',modulos_aprobados:x.mods+'/5',simulacro:x.sim,dias_estudio:x.days,ultima_actividad_dias:Math.round((Date.now()-new Date(s.updated_at))/864e5)}}),modulos:D.modules.map(m=>({modulo:m.id,titulo:m.title,aprobados:L.filter(s=>passed(s.state,m.id)).length+'/'+L.length})),preguntas_mas_falladas:Object.entries(agg).filter(([k,v])=>v.m>0&&QI[k]).sort((a,b)=>b[1].m/(b[1].m+b[1].h)-a[1].m/(a[1].m+a[1].h)).slice(0,10).map(([k,v])=>({modulo:QI[k].m,pregunta:QI[k].q,fallo_pct:Math.round(100*v.m/(v.m+v.h))}))};
+    try{const r=await gz('report',{scope:FIL?cname(FIL):'todos los alumnos',data});$('rpo').innerHTML=`<div style="white-space:pre-wrap;font-size:15px">${fmt(r.text)}</div><button class="btn gh" id="rpc" style="margin-top:10px">Copiar informe</button>`;$('rpc').onclick=ev=>copy(r.text,ev.target)}catch(err){$('rpo').innerHTML=`<p class="err">${esc(gzErr(err))}</p>`}b.disabled=false;b.textContent='Generar informe'};
+  $('gf').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('go').innerHTML='';
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(f)});const sc=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',.85);
+    $('gp').innerHTML=`<div class="row" style="align-items:flex-start"><img src="${url}" alt="Página elegida" style="width:120px;border-radius:12px;border:2px solid var(--line)"><div><p class="mut" style="margin:0">Foto lista.</p><button class="btn" id="gg" style="margin-top:8px">Crear preguntas con Guerson</button></div></div>`;
+    $('gg').onclick=async ev=>{const b=ev.target;b.disabled=true;b.textContent='Guerson está leyendo la página…';try{const r=await gz('gen',{image:url.split(',')[1],mime:'image/jpeg',module:+$('gm').value,count:+$('gn').value});GEN=r.questions.map(q=>({...q,module:+$('gm').value}));drawGen()}catch(err){$('go').innerHTML=`<p class="err">${esc(gzErr(err))}</p>`}b.disabled=false;b.textContent='Crear preguntas con Guerson'}};
+}
+function drawGen(){
+  if(!GEN.length){$('go').innerHTML='<p class="mut">Guerson no encontró contenido suficiente en la página.</p>';return}
+  $('go').innerHTML=`<h3 style="margin-top:14px">Preguntas propuestas (${GEN.length})</h3><p class="mut">Revisa cada una. Desmarca las que no quieras o edítalas después en la pestaña Preguntas.</p>${GEN.map((q,i)=>`<label class="q" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-gi="${i}" checked style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>${esc(q.question)}</b><br>${q.options.map((o,j)=>`<span style="${j===q.correct?'color:var(--ok);font-weight:900':''}">${j===q.correct?'✓ ':'· '}${esc(o)}</span>`).join('<br>')}<br><span class="mut">${esc(q.explanation||'')}</span></span></label>`).join('')}<button class="btn" id="gsv" style="margin-top:12px">Guardar seleccionadas</button><p class="err" id="gse"></p>`;
+  $('gsv').onclick=async e=>{const b=e.target;b.disabled=true;let n=0;for(const cb of document.querySelectorAll('[data-gi]:checked')){const q=GEN[+cb.dataset.gi];try{await rpc('tcp_admin_q_save',{p_token:T,p_id:null,p_module:q.module,p_question:q.question,p_options:q.options.map(o=>String(o).slice(0,150)),p_correct:q.correct,p_explanation:String(q.explanation||'').slice(0,300)});n++}catch(err){}}
+    GEN=[];await load();VIEW='ia';iaView();$('go').innerHTML=`<p style="color:var(--ok);font-weight:900">${n} preguntas guardadas. Ya aparecen en las pruebas de los alumnos.</p>`};
 }
 let EDIT=null;
 function preguntas(){

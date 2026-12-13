@@ -47,7 +47,7 @@ main{max-width:620px;margin:0 auto;padding:16px 16px calc(110px + var(--safe))}
 <main id="app"></main>
 <style>
 #nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:2px solid var(--line);padding:6px 6px calc(6px + var(--safe))}
-#nav .in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#nav .in{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
 #nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:52px;border-radius:14px;font-size:11px;font-weight:800;color:var(--mut)}
 #nav svg{width:26px;height:26px}
 #nav button.on{color:var(--sky);background:color-mix(in srgb,var(--sky) 12%,transparent)}
@@ -57,6 +57,7 @@ main{max-width:620px;margin:0 auto;padding:16px 16px calc(110px + var(--safe))}
 <button data-t="curso"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3 1 9l11 6 9-4.9V17h2V9zM5 13.2V17c0 1.7 3.1 3 7 3s7-1.3 7-3v-3.8l-7 3.8z"/></svg>Curso</button>
 <button data-t="repasar"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 6h12v14H4zM8 2h12v14h-2V4H8z"/></svg>Repasar</button>
 <button data-t="glosario"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 3h12a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-4 2V5a2 2 0 0 1 2-2zm3 5v2h8V8zm0 4v2h6v-2z"/></svg>Glosario</button>
+<button data-t="guerson"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm4 6.5A1.5 1.5 0 1 0 8 13.5a1.5 1.5 0 0 0 0-3zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm4 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>Guerson</button>
 <button data-t="ranking"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4h10v3a5 5 0 0 1-4 4.9V15h3v3H8v-3h3v-3.1A5 5 0 0 1 7 7zM3 5h3v2a3 3 0 0 1-3-2zm15 0h3a3 3 0 0 1-3 2zM6 20h12v2H6z"/></svg>Ranking</button>
 </div></nav>
 <style>
@@ -158,6 +159,19 @@ main{max-width:620px;margin:0 auto;padding:16px 16px calc(110px + var(--safe))}
 .modal h2{font-size:24px}
 
 .timer{margin:10px 0 0;font-weight:900;color:var(--sky);font-variant-numeric:tabular-nums}.timer.low{color:var(--bad)}
+
+.gz{display:flex;align-items:center;gap:12px}.gz .av{width:52px;height:52px;border-radius:50%;background:linear-gradient(140deg,#6c63ff,#1cb0f6);color:#fff;display:grid;place-items:center;font-weight:900;font-size:24px;box-shadow:0 4px 0 #544bd6;flex:none}
+.msgs{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.bub{max-width:88%;padding:12px 14px;border-radius:18px;font-weight:700;font-size:15.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.bub.me{align-self:flex-end;background:var(--sky);color:#fff;border-bottom-right-radius:6px}
+.bub.g{align-self:flex-start;background:var(--card);border:2px solid var(--line);border-bottom-left-radius:6px}
+.bub.typing{color:var(--mut)}
+.composer{position:sticky;bottom:calc(76px + var(--safe));display:flex;gap:8px;margin-top:12px;background:var(--bg);padding:8px 0}
+.composer input{flex:1}
+.composer button{flex:none;width:56px;border-radius:16px;background:var(--sky);color:#fff;box-shadow:0 4px 0 var(--skyd);font-weight:900}
+.sug{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.scn{display:block;width:100%;text-align:left;margin-top:10px}
+.why{margin-top:10px;padding:12px;border-radius:14px;background:var(--card);color:var(--ink);font-weight:700;font-size:15px;white-space:pre-wrap}
 body.auth #top,body.auth #nav{display:none}
 .auth-box{max-width:420px;margin:0 auto;padding-top:20px}
 .fl{display:block;font-weight:900;font-size:14px;margin-top:12px}.fl input{margin-top:6px}
@@ -175,10 +189,14 @@ try{const v1=JSON.parse(localStorage.getItem('tcpx-v1')||'null');if(v1&&v1.seen&
 if(!S.id)S.id=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 let syncT=null;
 const rpc=async(fn,body)=>{const r=await fetch(RANK.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:RANK.key,Authorization:'Bearer '+RANK.key,'Content-Type':'application/json'},body:JSON.stringify(body||{})});const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}if(!r.ok)throw new Error((j&&j.message)||t||r.status);return j};
-const cloudState=()=>({seen:S.seen,best:S.best,known:S.known,days:S.days,xpDay:S.xpDay,miss:S.miss||{},hit:S.hit||{},last:S.last||{}});
+const FN=RANK.url+'/functions/v1/guerson';
+async function guerson(action,body){const r=await fetch(FN,{method:'POST',headers:{apikey:RANK.key,'Content-Type':'application/json'},body:JSON.stringify({action,token:S.token,...body})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||'server');return j}
+const gErr=e=>{const m=String(e.message);return m==='limit'?'Has usado todos tus mensajes con Guerson por hoy. Vuelve mañana.':m==='busy'?'Guerson está atendiendo a muchos alumnos. Prueba otra vez en un minuto.':m==='no_key'||m==='bad_key'?'Guerson todavía no está activado. Avisa a tu profesor.':'No se pudo conectar con Guerson. Revisa tu conexión.'};
+const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^\s*[*-] /gm,'• ');
+const cloudState=()=>({seen:S.seen,best:S.best,known:S.known,days:S.days,xpDay:S.xpDay,miss:S.miss||{},hit:S.hit||{},last:S.last||{},plan:S.plan||null});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(S.token){clearTimeout(syncT);syncT=setTimeout(()=>rpc('tcp_save',{p_token:S.token,p_state:cloudState(),p_xp:xp()}).catch(()=>{}),1200)}};
 function merge(c){if(!c)return;const or=(a,b)=>{for(const k in b)if(b[k])a[k]=b[k]};S.seen=S.seen||{};or(S.seen,c.seen||{});S.known=S.known||{};or(S.known,c.known||{});S.days=S.days||{};or(S.days,c.days||{});
- for(const k in c.best||{})S.best[k]=Math.max(S.best[k]??-1,c.best[k]);for(const k in c.xpDay||{})S.xpDay[k]=Math.max(S.xpDay[k]||0,c.xpDay[k]);S.miss=S.miss||{};S.hit=S.hit||{};for(const k in c.miss||{})S.miss[k]=Math.max(S.miss[k]||0,c.miss[k]);for(const k in c.hit||{})S.hit[k]=Math.max(S.hit[k]||0,c.hit[k]);S.last=Object.assign({},c.last||{},S.last||{})}
+ for(const k in c.best||{})S.best[k]=Math.max(S.best[k]??-1,c.best[k]);for(const k in c.xpDay||{})S.xpDay[k]=Math.max(S.xpDay[k]||0,c.xpDay[k]);S.miss=S.miss||{};S.hit=S.hit||{};for(const k in c.miss||{})S.miss[k]=Math.max(S.miss[k]||0,c.miss[k]);for(const k in c.hit||{})S.hit[k]=Math.max(S.hit[k]||0,c.hit[k]);S.last=Object.assign({},c.last||{},S.last||{});if(!S.plan&&c.plan)S.plan=c.plan}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MC=['#1cb0f6','#ff9600','#00b8a0','#ff5c8a','#6c63ff'],MD=['#1899d6','#d97f00','#009a86','#d9466f','#544bd6'];
@@ -286,8 +304,10 @@ function check(){
   q.opts.forEach((o,j)=>{if(o.ok)btns[j].classList.add('ok')});S.miss=S.miss||{};S.hit=S.hit||{};S.last=S.last||{};S.last[q.qid]=good?1:0;if(!good){btns[Q.sel].classList.add('bad');Q.wrong.push(q);S.miss[q.qid]=(S.miss[q.qid]||0)+1}else{Q.score++;S.hit[q.qid]=(S.hit[q.qid]||0)+1}
   $('chk').style.visibility='hidden';
   const sh=document.createElement('div');sh.className='sheet '+(good?'ok':'bad');sh.id='sheet';
-  sh.innerHTML=`<div class="in"><h3>${good?['¡Muy bien!','¡Correcto!','¡Genial!'][Q.i%3]:'Respuesta correcta: '+esc(q.opts.find(o=>o.ok).t)}</h3><p>${esc(q.exp)}</p><button class="btn ${good?'ok':'bad'}" id="nx">Continuar</button></div>`;
+  sh.innerHTML=`<div class="in"><h3>${good?['¡Muy bien!','¡Correcto!','¡Genial!'][Q.i%3]:'Respuesta correcta: '+esc(q.opts.find(o=>o.ok).t)}</h3><p>${esc(q.exp)}</p>${good?'':'<button class="btn ghost" id="wy" style="margin-top:10px">¿Por qué fallé? · Pregunta a Guerson</button><div id="wyt"></div>'}<button class="btn ${good?'ok':'bad'}" id="nx">Continuar</button></div>`;
   document.body.append(sh);$('nx').focus();
+  const chosen=q.opts[Q.sel].t,correct=q.opts.find(o=>o.ok).t;
+  if($('wy'))$('wy').onclick=async()=>{const b=$('wy');b.disabled=true;b.textContent='Guerson está pensando…';try{const r=await guerson('why',{qid:q.qid,q:q.q,opts:q.opts.map(o=>o.t),chosen,correct});$('wyt').innerHTML=`<div class="why"><b>Guerson:</b> ${fmt(r.text)}</div>`;b.remove()}catch(e){b.disabled=false;b.textContent='¿Por qué fallé? · Pregunta a Guerson';$('wyt').innerHTML=`<div class="why">${esc(gErr(e))}</div>`}};
   $('nx').onclick=()=>{closeSheet();Q.i++;Q.i<Q.qs.length?showQ():result()};
 }
 function tick(){const r=Math.max(0,Q.end-Date.now()),el=$('tm');if(el){const m=Math.floor(r/60000),s2=Math.floor(r/1000)%60;el.textContent='Tiempo restante '+m+':'+String(s2).padStart(2,'0');el.classList.toggle('low',r<5*60000)}if(r<=0&&$('chk')){clearInterval(TMR);closeSheet();Q.timeout=true;result()}}
@@ -306,6 +326,47 @@ function result(){
    ${Q.wrong.length?`<div class="rev"><h2 class="sec-t">Repasa tus fallos (${Q.wrong.length})</h2>${Q.wrong.map(w=>`<div><b>${esc(w.q)}</b><br><span style="color:var(--okd)">✓ ${esc(w.opts.find(o=>o.ok).t)}</span><br><span class="mut">${esc(w.exp)}</span></div>`).join('')}</div>`:''}</div>`;
   if(ok)confetti(120);
   $('again').onclick=()=>prueba(Q.id,!!Q.end);$('home').onclick=()=>go('curso');if($('cert'))$('cert').onclick=cert;scrollTo(0,0);
+}
+const SCN=['Un pasajero se niega a poner el móvil en modo avión y empieza a gritar a otros pasajeros.','Una pasajera se desmaya en el pasillo durante el servicio de bebidas.','Sale humo por debajo de la puerta de un lavabo en pleno vuelo.','La powerbank de un pasajero empieza a echar humo en su bolsillo del asiento.','Encuentras una bolsa sin dueño con cables visibles debajo de un asiento.','Despresurización a 35.000 pies: caen las máscaras de oxígeno.','Un pasajero de la fila de emergencia no quiere colaborar ni escuchar las instrucciones.','Un adulto se atraganta con comida y no puede toser.'];
+let GZ={mode:'chat',msgs:[],scn:null,busy:false,left:null};
+function guersonView(mode){
+  if(mode)GZ.mode=mode;
+  const head=`<div class="gz"><div class="av">G</div><div><h1 style="font-size:26px">Guerson</h1><p class="mut" style="margin:2px 0 0;font-size:14px">Tu asistente de IA del curso. Puede equivocarse: ante la duda, manda el manual.</p></div></div>
+   <div class="chips" style="margin-top:14px">${[['chat','Pregúntame'],['rol','Situación real'],['plan','Mi plan']].map(([k,t])=>`<button class="chip ${GZ.mode===k?'on':''}" data-gm="${k}">${t}</button>`).join('')}</div>`;
+  if(GZ.mode==='plan'){
+    $('app').innerHTML=head+`<div class="card"><h3>Plan de estudio personalizado</h3><p class="mut" style="margin:4px 0 10px">Guerson lo crea con tus puntos débiles y la fecha de tu examen.</p>
+     <label class="fl">Fecha del examen<input class="search" type="date" id="pd" value="${esc(S.examDate||'')}"></label>
+     <label class="fl">Minutos al día<input class="search" type="number" id="pm" min="15" max="300" step="15" value="${esc(S.minutes||45)}"></label>
+     <button class="btn" id="pg">${S.plan?'Rehacer mi plan':'Crear mi plan'}</button><p id="pe" style="color:var(--bad);font-weight:800"></p></div>
+     ${S.plan?`<div class="card"><h3>Tu plan</h3><div class="why" style="background:transparent;padding:0;margin-top:8px">${fmt(S.plan.text)}</div><p class="mut" style="font-size:13px;margin:10px 0 0">Creado el ${esc(new Date(S.plan.at).toLocaleDateString('es-ES'))}</p></div>`:''}`;
+    bindG();
+    $('pg').onclick=async()=>{const d=$('pd').value;if(!d){$('pe').textContent='Elige la fecha del examen.';return}S.examDate=d;S.minutes=+$('pm').value||45;const b=$('pg');b.disabled=true;b.textContent='Guerson está preparando tu plan…';$('pe').textContent='';
+      const qm=qMod(),h={},m={};for(const k in S.hit||{})if(qm[k])h[qm[k]]=(h[qm[k]]||0)+S.hit[k];for(const k in S.miss||{})if(qm[k])m[qm[k]]=(m[qm[k]]||0)+S.miss[k];
+      const stats={videos_vistos:D.videos.filter(v=>S.seen[v.id]).map(v=>v.id),modulos:D.modules.map(md=>({modulo:md.id,titulo:md.title,aciertos_pct:(h[md.id]||0)+(m[md.id]||0)?Math.round(100*(h[md.id]||0)/((h[md.id]||0)+(m[md.id]||0))):null,mejor_prueba:S.best[md.id]??null,aprobado:passed(md.id)})),simulacro:S.best.final??null,errores_pendientes:errIds().length};
+      try{const r=await guerson('plan',{examDate:d,minutes:S.minutes,stats});S.plan={text:r.text,at:Date.now()};save();guersonView()}catch(e){b.disabled=false;b.textContent='Crear mi plan';$('pe').textContent=gErr(e)}};
+    return;
+  }
+  if(GZ.mode==='rol'&&!GZ.scn){
+    $('app').innerHTML=head+`<p class="mut">Elige una situación. Guerson hará de pasajero o compañero y tú actúas como TCP. Al final escribe <b>fin</b> y te pondrá nota.</p>${SCN.map((t,i)=>`<button class="card scn" data-sc="${i}"><span class="tag" style="color:#6c63ff">Situación ${i+1}</span><div style="font-weight:800;margin-top:4px">${esc(t)}</div></button>`).join('')}`;
+    bindG();document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{GZ.scn=SCN[+b.dataset.sc];GZ.msgs=[];send('Empieza la escena.',true)});return;
+  }
+  const sug=GZ.mode==='chat'&&!GZ.msgs.length?`<div class="sug">${['¿Qué es el modelo SHELL?','Explícame las clases de fuego','¿Qué hago en una despresurización?','¿Qué anexos de la OACI entran en el examen?'].map(t=>`<button class="chip" data-sg="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:'';
+  $('app').innerHTML=head+(GZ.mode==='rol'?`<div class="card" style="margin-top:6px"><span class="tag" style="color:#6c63ff">Situación</span><div style="font-weight:800">${esc(GZ.scn)}</div><button class="chip" id="gx" style="margin-top:8px">Cambiar de situación</button></div>`:'')+
+   `<div class="msgs" id="ms">${GZ.mode==='chat'&&!GZ.msgs.length?`<div class="bub g">¡Hola${S.name?', '+esc(S.name.split(' ')[0]):''}! Soy Guerson. Pregúntame cualquier duda del temario de TCP y te la explico con ejemplos.</div>`:''}${GZ.msgs.filter(m=>!m.hidden).map(m=>`<div class="bub ${m.role==='user'?'me':'g'}">${fmt(m.text)}</div>`).join('')}${GZ.busy?'<div class="bub g typing">Guerson está escribiendo…</div>':''}</div>${sug}
+   <form class="composer" id="cf"><input class="search" id="ci" maxlength="800" placeholder="${GZ.mode==='rol'?'¿Qué haces como TCP?':'Escribe tu pregunta…'}" autocomplete="off" aria-label="Mensaje para Guerson"><button aria-label="Enviar">➤</button></form>
+   ${GZ.left!=null?`<p class="mut" style="font-size:12.5px;text-align:center;margin:0">Te quedan ${GZ.left} mensajes hoy</p>`:''}`;
+  bindG();
+  if($('gx'))$('gx').onclick=()=>{GZ.scn=null;GZ.msgs=[];guersonView()};
+  document.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>send(b.dataset.sg));
+  $('cf').onsubmit=e=>{e.preventDefault();const t=$('ci').value.trim();if(t)send(t)};
+  const ms=$('ms');if(ms&&GZ.msgs.length)ms.lastElementChild.scrollIntoView({block:'end'});
+}
+function bindG(){document.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{if(b.dataset.gm!==GZ.mode){GZ.msgs=[];GZ.scn=null}guersonView(b.dataset.gm)})}
+async function send(text,hidden){
+  if(GZ.busy)return;GZ.msgs.push({role:'user',text,hidden:!!hidden});GZ.busy=true;guersonView();
+  try{const r=await guerson('chat',{mode:GZ.mode,scenario:GZ.scn,messages:GZ.msgs.filter(m=>!m.err).map(m=>({role:m.role,text:m.text}))});GZ.msgs.push({role:'model',text:r.text});GZ.left=r.left}
+  catch(e){GZ.msgs[GZ.msgs.length-1].err=true;GZ.msgs.push({role:'model',text:gErr(e),err:true})}
+  GZ.busy=false;if((location.hash.slice(1)||'')==='guerson')guersonView();
 }
 let FC={m:0,deck:[],i:0};
 function repasar(m){
@@ -380,7 +441,7 @@ async function cert(){
 function alert2(t){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="box"><p>${esc(t)}</p><button class="btn" id="ok2">Vale</button></div>`;document.body.append(m);$('ok2').onclick=()=>m.remove()}
 function confetti(n){const c=document.createElement('div');c.className='conf';const cols=['#1cb0f6','#ffc800','#58cc02','#ff5c8a','#ff9600'];for(let i=0;i<n;i++){const p=document.createElement('i');p.style.left=Math.random()*100+'%';p.style.background=cols[i%5];p.style.animationDelay=Math.random()*.6+'s';p.style.animationDuration=1.8+Math.random()*1.4+'s';c.append(p)}document.body.append(c);setTimeout(()=>c.remove(),3600)}
 // ---------- routing
-const TABS={inicio,curso,repasar:()=>repasar(),glosario,ranking};
+const TABS={inicio,curso,repasar:()=>repasar(),glosario,ranking,guerson:()=>guersonView()};
 function go(h){closeSheet();if(location.hash.slice(1)===h)route();else location.hash=h}
 function route(){
   closeSheet();const h=location.hash.slice(1)||'inicio';let m,tab=h;
