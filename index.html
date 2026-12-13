@@ -156,6 +156,8 @@ main{max-width:620px;margin:0 auto;padding:16px 16px calc(110px + var(--safe))}
 .modal{position:fixed;inset:0;z-index:30;background:rgba(10,20,30,.55);display:grid;place-items:center;padding:20px}
 .modal .box{background:var(--card);border-radius:24px;padding:22px;width:100%;max-width:420px}
 .modal h2{font-size:24px}
+
+.timer{margin:10px 0 0;font-weight:900;color:var(--sky);font-variant-numeric:tabular-nums}.timer.low{color:var(--bad)}
 body.auth #top,body.auth #nav{display:none}
 .auth-box{max-width:420px;margin:0 auto;padding-top:20px}
 .fl{display:block;font-weight:900;font-size:14px;margin-top:12px}.fl input{margin-top:6px}
@@ -173,16 +175,18 @@ try{const v1=JSON.parse(localStorage.getItem('tcpx-v1')||'null');if(v1&&v1.seen&
 if(!S.id)S.id=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 let syncT=null;
 const rpc=async(fn,body)=>{const r=await fetch(RANK.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:RANK.key,Authorization:'Bearer '+RANK.key,'Content-Type':'application/json'},body:JSON.stringify(body||{})});const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}if(!r.ok)throw new Error((j&&j.message)||t||r.status);return j};
-const cloudState=()=>({seen:S.seen,best:S.best,known:S.known,days:S.days,xpDay:S.xpDay,miss:S.miss||{},hit:S.hit||{}});
+const cloudState=()=>({seen:S.seen,best:S.best,known:S.known,days:S.days,xpDay:S.xpDay,miss:S.miss||{},hit:S.hit||{},last:S.last||{}});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(S.token){clearTimeout(syncT);syncT=setTimeout(()=>rpc('tcp_save',{p_token:S.token,p_state:cloudState(),p_xp:xp()}).catch(()=>{}),1200)}};
 function merge(c){if(!c)return;const or=(a,b)=>{for(const k in b)if(b[k])a[k]=b[k]};S.seen=S.seen||{};or(S.seen,c.seen||{});S.known=S.known||{};or(S.known,c.known||{});S.days=S.days||{};or(S.days,c.days||{});
- for(const k in c.best||{})S.best[k]=Math.max(S.best[k]??-1,c.best[k]);for(const k in c.xpDay||{})S.xpDay[k]=Math.max(S.xpDay[k]||0,c.xpDay[k]);S.miss=S.miss||{};S.hit=S.hit||{};for(const k in c.miss||{})S.miss[k]=Math.max(S.miss[k]||0,c.miss[k]);for(const k in c.hit||{})S.hit[k]=Math.max(S.hit[k]||0,c.hit[k])}
+ for(const k in c.best||{})S.best[k]=Math.max(S.best[k]??-1,c.best[k]);for(const k in c.xpDay||{})S.xpDay[k]=Math.max(S.xpDay[k]||0,c.xpDay[k]);S.miss=S.miss||{};S.hit=S.hit||{};for(const k in c.miss||{})S.miss[k]=Math.max(S.miss[k]||0,c.miss[k]);for(const k in c.hit||{})S.hit[k]=Math.max(S.hit[k]||0,c.hit[k]);S.last=Object.assign({},c.last||{},S.last||{})}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MC=['#1cb0f6','#ff9600','#00b8a0','#ff5c8a','#6c63ff'],MD=['#1899d6','#d97f00','#009a86','#d9466f','#544bd6'];
 const mod=id=>D.modules.find(m=>m.id===id), vid=id=>D.videos.find(v=>v.id===id);
 const TEST_N=15, SIM_N=100, PASS=.8;
 const testN=m=>m==='final'?SIM_N:Math.min(TEST_N,D.quiz[m].length);
+const errIds=()=>Object.entries(S.last||{}).filter(([k,v])=>v===0).map(([k])=>k);
+const qById=id=>{const[m,j]=id.split('-');const q=(D.quiz[m]||[])[+j];return q?[...q,id]:null};
 const passed=m=>S.best[m]!=null&&S.best[m]/testN(m)>=PASS;
 const LEVELS=[[0,'Pasajero'],[150,'Auxiliar en prácticas'],[400,'TCP júnior'],[700,'TCP'],[1100,'Sobrecargo'],[1500,'Jefe de cabina']];
 function xp(){let x=0;for(const k in S.seen)if(S.seen[k])x+=20;for(const k in S.best)x+=S.best[k]*(k==='final'?5:10);x+=Object.keys(S.known).length*2;return x}
@@ -210,13 +214,14 @@ function inicio(){
     <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="9"/><circle cx="50" cy="50" r="46" fill="none" stroke="#ffc800" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-gp)}"/></svg><b>${dx}<small>de ${goal} XP hoy</small></b></div></section>
    ${nv?`<button class="card cont" id="cont"><img src="v/v${nv.id}.jpg" alt=""><div><span class="tag">Continúa · Módulo ${nv.module}</span><h3>${esc(nv.title)}</h3><p class="mut" style="margin:4px 0 0">Vídeo de 1 minuto · +20 XP</p></div></button>`
        :`<button class="card cont" id="cont"><div style="width:96px;height:96px;border-radius:50%;background:#2b3440;display:grid;place-items:center;color:#ffc800;font-size:40px;font-weight:900">100</div><div><span class="tag">Has visto todo</span><h3>Haz el simulacro final</h3><p class="mut" style="margin:4px 0 0">${SIM_N} preguntas · aprueba con el 80 %</p></div></button>`}
+   ${errIds().length?`<button class="card cont" id="errs" style="grid-template-columns:64px minmax(0,1fr)"><div style="width:64px;height:64px;border-radius:18px;background:var(--bad);display:grid;place-items:center;color:#fff;font-size:28px;font-weight:900">${errIds().length}</div><div><span class="tag" style="color:var(--bad)">Mis errores</span><h3>Repasa las preguntas que fallaste</h3><p class="mut" style="margin:4px 0 0">Desaparecen cuando las aciertas</p></div></button>`:''}
    <div class="kpis" style="margin-top:14px"><div class="kpi"><b style="color:var(--sky)">${seen}/${D.videos.length}</b><span>vídeos</span></div><div class="kpi"><b style="color:var(--ok)">${pm}/${D.modules.length}</b><span>módulos</span></div><div class="kpi"><b style="color:#ff9600">${streak()}</b><span>días de racha</span></div></div>
    <h2 class="sec-t">Medallas</h2><p class="mut" style="margin:0 0 12px">${BADGES.filter(b=>b[2]()).length} de ${BADGES.length} conseguidas</p>
    <div class="badges">${BADGES.map(b=>`<div class="bdg ${b[2]()?'':'off'}"><div class="md" style="background:${b[3]}"><svg viewBox="0 0 24 24"><path fill="#fff" d="${b[4]}"/></svg></div>${b[0]}<div class="mut" style="font-weight:700;font-size:11.5px">${b[1]}</div></div>`).join('')}</div>
    ${passed('final')?`<button class="btn sun" id="cert" style="margin-top:24px">Descargar mi certificado</button>`:''}
    <div class="card" style="margin-top:26px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>${esc(S.name)}</b><div class="mut" style="font-size:14px">Usuario: ${esc(S.user)} · progreso guardado en la nube</div></div><button class="chip" id="out">Salir</button></div>`;
   $('out').onclick=logout;
-  $('cont').onclick=()=>nv?go('clase-'+nv.id):go('prueba-final');
+  $('cont').onclick=()=>nv?go('clase-'+nv.id):go('prueba-final');if($('errs'))$('errs').onclick=()=>go('errores');
   if($('cert'))$('cert').onclick=cert;
 }
 function curso(){
@@ -229,7 +234,7 @@ function curso(){
     const off=[0,34,68,34][k++%4];
     const quiz=`<button class="step" style="padding-left:${off}px" data-go="prueba-${m.id}"><span class="node ${passed(m.id)?'done':''}" style="background:${MC[mi]};box-shadow:0 7px 0 ${MD[mi]}"><svg viewBox="0 0 24 24"><path fill="#fff" d="M7 4h10v3a5 5 0 0 1-4 4.9V15h3v3H8v-3h3v-3.1A5 5 0 0 1 7 7zM3 5h3v2a3 3 0 0 1-3-2zm15 0h3a3 3 0 0 1-3 2zM6 20h12v2H6z"/></svg></span><span class="lb">Prueba del módulo<small>${testN(m.id)} preguntas · aprueba con 80 %${b!=null?' · mejor '+b+'/'+testN(m.id):''}</small></span></button>`;
     return `<div class="mhead" style="background:${MC[mi]};box-shadow:0 5px 0 ${MD[mi]}"><div><p>Módulo ${m.id} · ${esc(m.part)}</p><h2>${esc(m.title)}</h2></div><span class="pct">${pct} %</span></div><div class="path">${nodes}${quiz}</div>`}).join('')+
-   `<div class="final-card"><h2>Simulacro final</h2><p>${SIM_N} preguntas al azar de las ${D.total}. Como el examen real: hace falta el 80 %. Si apruebas, consigues tu certificado.</p>${S.best.final!=null?`<p>Tu mejor nota: <b>${S.best.final}/${SIM_N}</b></p>`:''}<button class="btn sun" data-go="prueba-final">Empezar simulacro</button></div>`;
+   `<div class="final-card"><h2>Simulacro final</h2><p>${SIM_N} preguntas al azar de las ${D.total}. Hace falta el 80 % para aprobar y conseguir tu certificado. En modo examen tienes ${SIM_N} minutos, 1 por pregunta, para practicar con presión de tiempo.</p>${S.best.final!=null?`<p>Tu mejor nota: <b>${S.best.final}/${SIM_N}</b></p>`:''}<button class="btn sun" data-go="examen">Modo examen · ${SIM_N} min</button><button class="btn ghost" data-go="prueba-final">Sin tiempo</button></div>`;
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 }
 function clase(id){
@@ -248,42 +253,50 @@ function clase(id){
 }
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let Q=null;
-function prueba(id){
+let TMR=null;
+function prueba(id,timed){
+  clearInterval(TMR);
+  if(id==='errores'){const pool=errIds().map(qById).filter(Boolean);
+    if(!pool.length){$('app').innerHTML=`<div class="res"><h1>¡Sin errores pendientes!</h1><p class="mut">Cuando falles una pregunta en una prueba, aparecerá aquí para que la repases hasta acertarla.</p><button class="btn" id="home">Volver</button></div>`;$('home').onclick=()=>go('inicio');return}
+    Q={id,qs:shuffle(pool).slice(0,20).map(q=>({q:q[0],opts:shuffle(q[1].map((t,i)=>({t,ok:i===q[2]}))),exp:q[3],qid:q[4]})),i:0,score:0,wrong:[],sel:-1,t0:Date.now()};showQ();return}
   const pool=id==='final'?Object.entries(D.quiz).flatMap(([k,a])=>a.map((q,j)=>[...q,k+'-'+j])):D.quiz[id].map((q,j)=>[...q,id+'-'+j]);
-  Q={id,qs:shuffle(pool).slice(0,testN(id)).map(q=>({q:q[0],opts:shuffle(q[1].map((t,i)=>({t,ok:i===q[2]}))),exp:q[3],qid:q[4]})),i:0,score:0,wrong:[],sel:-1,t0:Date.now()};
-  showQ();
+  Q={id,qs:shuffle(pool).slice(0,testN(id)).map(q=>({q:q[0],opts:shuffle(q[1].map((t,i)=>({t,ok:i===q[2]}))),exp:q[3],qid:q[4]})),i:0,score:0,wrong:[],sel:-1,t0:Date.now(),end:timed?Date.now()+SIM_N*60000:0};
+  if(Q.end)TMR=setInterval(tick,1000);showQ();
 }
 function showQ(){
   const q=Q.qs[Q.i];Q.sel=-1;
-  $('app').innerHTML=`<div class="qhead"><button class="x" id="qx" aria-label="Salir">×</button><div class="pbar"><i style="width:${100*Q.i/Q.qs.length}%"></i></div><b class="mut">${Q.i+1}/${Q.qs.length}</b></div>
+  $('app').innerHTML=`<div class="qhead"><button class="x" id="qx" aria-label="Salir">×</button><div class="pbar"><i style="width:${100*Q.i/Q.qs.length}%"></i></div><b class="mut">${Q.i+1}/${Q.qs.length}</b></div>${Q.end?'<p class="timer" id="tm"></p>':''}${Q.id==='errores'?'<p class="tag" style="margin:10px 0 0;color:var(--bad)">Mis errores · sin puntuación</p>':''}
    <h2 class="qt">${esc(q.q)}</h2>${q.opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o.t)}</button>`).join('')}
    <button class="btn ok" id="chk" disabled>Comprobar</button>`;
-  $('qx').onclick=()=>{closeSheet();go(Q.id==='final'?'curso':'curso')};
+  $('qx').onclick=()=>{clearInterval(TMR);closeSheet();go(Q.id==='errores'?'inicio':'curso')};
   document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(Q.done)return;document.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));b.classList.add('sel');Q.sel=+b.dataset.k;$('chk').disabled=false});
-  Q.done=false;$('chk').onclick=check;scrollTo(0,0);
+  Q.done=false;$('chk').onclick=check;if(Q.end)tick();scrollTo(0,0);
 }
 function check(){
   if(Q.sel<0||Q.done)return;Q.done=true;const q=Q.qs[Q.i],btns=document.querySelectorAll('.opt'),good=q.opts[Q.sel].ok;
-  q.opts.forEach((o,j)=>{if(o.ok)btns[j].classList.add('ok')});S.miss=S.miss||{};S.hit=S.hit||{};if(!good){btns[Q.sel].classList.add('bad');Q.wrong.push(q);S.miss[q.qid]=(S.miss[q.qid]||0)+1}else{Q.score++;S.hit[q.qid]=(S.hit[q.qid]||0)+1}
+  q.opts.forEach((o,j)=>{if(o.ok)btns[j].classList.add('ok')});S.miss=S.miss||{};S.hit=S.hit||{};S.last=S.last||{};S.last[q.qid]=good?1:0;if(!good){btns[Q.sel].classList.add('bad');Q.wrong.push(q);S.miss[q.qid]=(S.miss[q.qid]||0)+1}else{Q.score++;S.hit[q.qid]=(S.hit[q.qid]||0)+1}
   $('chk').style.visibility='hidden';
   const sh=document.createElement('div');sh.className='sheet '+(good?'ok':'bad');sh.id='sheet';
   sh.innerHTML=`<div class="in"><h3>${good?['¡Muy bien!','¡Correcto!','¡Genial!'][Q.i%3]:'Respuesta correcta: '+esc(q.opts.find(o=>o.ok).t)}</h3><p>${esc(q.exp)}</p><button class="btn ${good?'ok':'bad'}" id="nx">Continuar</button></div>`;
   document.body.append(sh);$('nx').focus();
   $('nx').onclick=()=>{closeSheet();Q.i++;Q.i<Q.qs.length?showQ():result()};
 }
+function tick(){const r=Math.max(0,Q.end-Date.now()),el=$('tm');if(el){const m=Math.floor(r/60000),s2=Math.floor(r/1000)%60;el.textContent='Tiempo restante '+m+':'+String(s2).padStart(2,'0');el.classList.toggle('low',r<5*60000)}if(r<=0&&$('chk')){clearInterval(TMR);closeSheet();Q.timeout=true;result()}}
 function closeSheet(){const s=$('sheet');if(s)s.remove()}
 function result(){
+  clearInterval(TMR);
+  if(Q.id==='errores'){gain();const left=errIds().length;$('app').innerHTML=`<div class="res"><svg class="trophy" viewBox="0 0 24 24"><path fill="#58cc02" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><h1>Has corregido ${Q.score} de ${Q.qs.length}</h1><p class="mut">${left?'Te quedan '+left+' preguntas por corregir.':'¡No te queda ningún error pendiente!'}</p>${left?'<button class="btn" id="again">Seguir repasando</button>':''}<button class="btn ghost" id="home">Volver al inicio</button></div>`;if(!left)confetti(80);if($('again'))$('again').onclick=()=>prueba('errores');$('home').onclick=()=>go('inicio');scrollTo(0,0);return}
   const n=Q.qs.length,pct=Math.round(100*Q.score/n),ok=pct>=PASS*100,prev=S.best[Q.id],before=xp();
   if(prev==null||Q.score>prev)S.best[Q.id]=Q.score;gain();const won=xp()-before;
   const mins=Math.max(1,Math.round((Date.now()-Q.t0)/60000));
   $('app').innerHTML=`<div class="res"><svg class="trophy" viewBox="0 0 24 24"><path fill="${ok?'#ffc800':'#c9d1da'}" d="M7 4h10v3a5 5 0 0 1-4 4.9V15h3v3H8v-3h3v-3.1A5 5 0 0 1 7 7zM3 5h3v2a3 3 0 0 1-3-2zm15 0h3a3 3 0 0 1-3 2zM6 20h12v2H6z"/></svg>
-   <h1>${ok?(Q.id==='final'?'¡Simulacro aprobado!':'¡Módulo superado!'):'¡Casi! Sigue practicando'}</h1><p class="mut">${ok?'Has superado el 80 % que se pide en el examen.':'Necesitas el 80 % para aprobar. Repasa los fallos y vuelve a intentarlo.'}</p>
+   ${Q.timeout?'<p class="tag" style="color:var(--bad)">Se acabó el tiempo · las preguntas sin responder cuentan como fallos</p>':''}<h1>${ok?(Q.id==='final'?'¡Simulacro aprobado!':'¡Módulo superado!'):'¡Casi! Sigue practicando'}</h1><p class="mut">${ok?'Has superado el 80 % que se pide en el examen.':'Necesitas el 80 % para aprobar. Repasa los fallos y vuelve a intentarlo.'}</p>
    <div class="res-k"><div><span>Aciertos</span><b style="color:${ok?'var(--ok)':'var(--bad)'}">${pct} %</b></div><div><span>XP ganados</span><b style="color:var(--sun)">+${won}</b></div><div><span>Tiempo</span><b style="color:var(--sky)">${mins} min</b></div></div>
    ${ok&&Q.id==='final'?`<button class="btn sun" id="cert">Descargar mi certificado</button>`:''}
    <button class="btn" id="again">Repetir</button><button class="btn ghost" id="home">Volver al curso</button>
    ${Q.wrong.length?`<div class="rev"><h2 class="sec-t">Repasa tus fallos (${Q.wrong.length})</h2>${Q.wrong.map(w=>`<div><b>${esc(w.q)}</b><br><span style="color:var(--okd)">✓ ${esc(w.opts.find(o=>o.ok).t)}</span><br><span class="mut">${esc(w.exp)}</span></div>`).join('')}</div>`:''}</div>`;
   if(ok)confetti(120);
-  $('again').onclick=()=>prueba(Q.id);$('home').onclick=()=>go('curso');if($('cert'))$('cert').onclick=cert;scrollTo(0,0);
+  $('again').onclick=()=>prueba(Q.id,!!Q.end);$('home').onclick=()=>go('curso');if($('cert'))$('cert').onclick=cert;scrollTo(0,0);
 }
 let FC={m:0,deck:[],i:0};
 function repasar(m){
@@ -362,13 +375,15 @@ function route(){
   closeSheet();const h=location.hash.slice(1)||'inicio';let m,tab=h;
   if(m=h.match(/^clase-(\d+)$/)){clase(+m[1]);tab='curso'}
   else if(m=h.match(/^prueba-([1-5]|final)$/)){prueba(m[1]==='final'?'final':+m[1]);tab='curso'}
+  else if(h==='examen'){prueba('final',true);tab='curso'}
+  else if(h==='errores'){prueba('errores');tab='inicio'}
   else (TABS[h]||inicio)();
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   top();scrollTo(0,0);
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 addEventListener('hashchange',()=>{if(S.token)route()});
-function logout(){S={name:'',id:S.id,seen:{},best:{},known:{},days:{},xpDay:{},miss:{},hit:{},lastXp:0};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}authScreen()}
+function logout(){S={name:'',id:S.id,seen:{},best:{},known:{},days:{},xpDay:{},miss:{},hit:{},last:{},lastXp:0};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}authScreen()}
 function authScreen(mode){
   mode=mode||'in';document.body.classList.add('auth');
   $('app').innerHTML=`<div class="auth-box"><svg viewBox="0 0 32 32" style="width:76px;height:76px;display:block;margin:10px auto 0"><circle cx="16" cy="16" r="16" fill="#1cb0f6"/><path d="M7 18l18-7-6 13-3-5-9-1z" fill="#fff"/></svg>
