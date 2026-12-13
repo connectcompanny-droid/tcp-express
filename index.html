@@ -173,10 +173,10 @@ try{const v1=JSON.parse(localStorage.getItem('tcpx-v1')||'null');if(v1&&v1.seen&
 if(!S.id)S.id=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 let syncT=null;
 const rpc=async(fn,body)=>{const r=await fetch(RANK.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:RANK.key,Authorization:'Bearer '+RANK.key,'Content-Type':'application/json'},body:JSON.stringify(body||{})});const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}if(!r.ok)throw new Error((j&&j.message)||t||r.status);return j};
-const cloudState=()=>({seen:S.seen,best:S.best,known:S.known,days:S.days,xpDay:S.xpDay});
+const cloudState=()=>({seen:S.seen,best:S.best,known:S.known,days:S.days,xpDay:S.xpDay,miss:S.miss||{},hit:S.hit||{}});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(S.token){clearTimeout(syncT);syncT=setTimeout(()=>rpc('tcp_save',{p_token:S.token,p_state:cloudState(),p_xp:xp()}).catch(()=>{}),1200)}};
 function merge(c){if(!c)return;const or=(a,b)=>{for(const k in b)if(b[k])a[k]=b[k]};S.seen=S.seen||{};or(S.seen,c.seen||{});S.known=S.known||{};or(S.known,c.known||{});S.days=S.days||{};or(S.days,c.days||{});
- for(const k in c.best||{})S.best[k]=Math.max(S.best[k]??-1,c.best[k]);for(const k in c.xpDay||{})S.xpDay[k]=Math.max(S.xpDay[k]||0,c.xpDay[k])}
+ for(const k in c.best||{})S.best[k]=Math.max(S.best[k]??-1,c.best[k]);for(const k in c.xpDay||{})S.xpDay[k]=Math.max(S.xpDay[k]||0,c.xpDay[k]);S.miss=S.miss||{};S.hit=S.hit||{};for(const k in c.miss||{})S.miss[k]=Math.max(S.miss[k]||0,c.miss[k]);for(const k in c.hit||{})S.hit[k]=Math.max(S.hit[k]||0,c.hit[k])}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MC=['#1cb0f6','#ff9600','#00b8a0','#ff5c8a','#6c63ff'],MD=['#1899d6','#d97f00','#009a86','#d9466f','#544bd6'];
@@ -249,8 +249,8 @@ function clase(id){
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let Q=null;
 function prueba(id){
-  const pool=id==='final'?Object.values(D.quiz).flat():D.quiz[id];
-  Q={id,qs:shuffle(pool).slice(0,testN(id)).map(q=>({q:q[0],opts:shuffle(q[1].map((t,i)=>({t,ok:i===q[2]}))),exp:q[3]})),i:0,score:0,wrong:[],sel:-1,t0:Date.now()};
+  const pool=id==='final'?Object.entries(D.quiz).flatMap(([k,a])=>a.map((q,j)=>[...q,k+'-'+j])):D.quiz[id].map((q,j)=>[...q,id+'-'+j]);
+  Q={id,qs:shuffle(pool).slice(0,testN(id)).map(q=>({q:q[0],opts:shuffle(q[1].map((t,i)=>({t,ok:i===q[2]}))),exp:q[3],qid:q[4]})),i:0,score:0,wrong:[],sel:-1,t0:Date.now()};
   showQ();
 }
 function showQ(){
@@ -264,7 +264,7 @@ function showQ(){
 }
 function check(){
   if(Q.sel<0||Q.done)return;Q.done=true;const q=Q.qs[Q.i],btns=document.querySelectorAll('.opt'),good=q.opts[Q.sel].ok;
-  q.opts.forEach((o,j)=>{if(o.ok)btns[j].classList.add('ok')});if(!good){btns[Q.sel].classList.add('bad');Q.wrong.push(q)}else Q.score++;
+  q.opts.forEach((o,j)=>{if(o.ok)btns[j].classList.add('ok')});S.miss=S.miss||{};S.hit=S.hit||{};if(!good){btns[Q.sel].classList.add('bad');Q.wrong.push(q);S.miss[q.qid]=(S.miss[q.qid]||0)+1}else{Q.score++;S.hit[q.qid]=(S.hit[q.qid]||0)+1}
   $('chk').style.visibility='hidden';
   const sh=document.createElement('div');sh.className='sheet '+(good?'ok':'bad');sh.id='sheet';
   sh.innerHTML=`<div class="in"><h3>${good?['¡Muy bien!','¡Correcto!','¡Genial!'][Q.i%3]:'Respuesta correcta: '+esc(q.opts.find(o=>o.ok).t)}</h3><p>${esc(q.exp)}</p><button class="btn ${good?'ok':'bad'}" id="nx">Continuar</button></div>`;
@@ -368,7 +368,7 @@ function route(){
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 addEventListener('hashchange',()=>{if(S.token)route()});
-function logout(){S={name:'',id:S.id,seen:{},best:{},known:{},days:{},xpDay:{},lastXp:0};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}authScreen()}
+function logout(){S={name:'',id:S.id,seen:{},best:{},known:{},days:{},xpDay:{},miss:{},hit:{},lastXp:0};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}authScreen()}
 function authScreen(mode){
   mode=mode||'in';document.body.classList.add('auth');
   $('app').innerHTML=`<div class="auth-box"><svg viewBox="0 0 32 32" style="width:76px;height:76px;display:block;margin:10px auto 0"><circle cx="16" cy="16" r="16" fill="#1cb0f6"/><path d="M7 18l18-7-6 13-3-5-9-1z" fill="#fff"/></svg>
