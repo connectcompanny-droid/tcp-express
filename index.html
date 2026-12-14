@@ -571,7 +571,7 @@ const TTS_URL='';
 const HELPV={'¿Cómo uso la app?':'ayuda_app','¿Cómo gano XP?':'ayuda_xp','¿Cómo consigo el certificado?':'ayuda_cert'};
 const MIC='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>';
 const SPK='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg>';
-let REC=null,VASK=false,SPKID=null;
+let REC=null,VASK=false,SPKID=null;const HASTTS=TTS_URL&&!TTS_URL.startsWith('/*');
 const micBtn=id=>SRC?`<button type="button" class="mic" id="${id}" aria-label="Preguntar hablando">${MIC}</button>`:'';
 function helpIntent(t){const x=t.toLowerCase();if(x.split(/\s+/).length>16)return null;
   if(/certificad/.test(x))return'¿Cómo consigo el certificado?';
@@ -584,7 +584,7 @@ function devVoice(text,done){if(!('speechSynthesis' in window)){done&&done();ret
 async function speak(text,clip,id){stopSpeak();SPKID=id||null;const mark=()=>{const b=id&&document.querySelector(`[data-spk="${id}"]`);if(b)b.classList.add('on')},end=()=>{const b=id&&document.querySelector(`[data-spk="${id}"]`);if(b)b.classList.remove('on');SPKID=null};mark();
   if(clip){VO=new Audio('v/a/'+clip+'.mp3');VO.onended=end;VO.play().catch(end);return}
   if(TTS_URL&&!TTS_URL.startsWith('/*')){try{const r=await fetch(TTS_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:S.token,text:speechText(text)})});if(r.ok){const b=await r.blob();if(SPKID!==(id||null))return;VO=new Audio(URL.createObjectURL(b));VO.onended=end;await VO.play();return}}catch(e){}}
-  devVoice(text,end)}
+  end()}
 function listen(btn,input,onDone){if(REC){REC.stop();return}stopSpeak();
   try{REC=new SRC()}catch(e){return}REC.lang='es-ES';REC.interimResults=true;REC.maxAlternatives=1;let fin='',err='';
   btn.classList.add('on');const ph=input.placeholder;input.placeholder='Te escucho… habla ahora';input.value='';
@@ -594,7 +594,7 @@ function listen(btn,input,onDone){if(REC){REC.stop();return}stopSpeak();
     if(err==='not-allowed'||err==='service-not-allowed'){alert2('Para hablar con Guerson, permite el uso del micrófono en tu navegador.');return}
     if(fin.trim()){input.value='';VASK=true;onDone(fin.trim())}};
   try{REC.start()}catch(e){btn.classList.remove('on');REC=null}}
-const spkBtn=(id,clip)=>`<br><button class="spk ${SPKID===id?'on':''}" data-spk="${id}" ${clip?`data-clip="${clip}"`:''} aria-label="Escuchar la respuesta">${SPK} Escuchar</button>`;
+const spkBtn=(id,clip)=>(!clip&&!HASTTS)?'':`<br><button class="spk ${SPKID===id?'on':''}" data-spk="${id}" ${clip?`data-clip="${clip}"`:''} aria-label="Escuchar la respuesta">${SPK} Escuchar</button>`;
 function bindSpk(root,list){root.querySelectorAll('[data-spk]').forEach(b=>b.onclick=()=>{const id=b.dataset.spk;if(SPKID===id){stopSpeak();return}const m=list[+id.split('-')[1]];if(m||b.dataset.clip)speak(m?m.text:'',b.dataset.clip,id)})}
 // ---------- Quiz del examen (página de inicio)
 const ZDEF={on:true,n:20,mins:20,areas:[1,2,3,4,5,6,7,8]};
@@ -670,7 +670,7 @@ function closeG(){const m=$('gpanel');if(m){m.remove();if(REC)REC.abort();stopSp
 function drawQA(){const bd=$('gbd');if(!bd)return;const nm=S.name?', '+esc(S.name.split(' ')[0]):'';
  bd.innerHTML=`<div class="msgs"><div class="bub g">¡Hola${nm}! Soy Guerson ✈️ Te ayudo con el temario de TCP y con cualquier duda de cómo usar la app. ¿Qué necesitas?${spkBtn('q-h','hola_voz')}</div>${QA.msgs.map((m,i)=>`<div class="bub ${m.role==='user'?'me':'g'}">${fmt(m.text)}${m.role!=='user'&&!m.err?spkBtn('q-'+i,m.clip):''}</div>`).join('')}${QA.busy?'<div class="bub g typing">Guerson está escribiendo…</div>':''}</div>
  ${QA.busy?'':`<div class="sug">${(QA.msgs.length?[]:['¿Qué es el modelo SHELL?','¿Qué hago en una despresurización?']).concat(HELP.map(h=>h[0])).map(t=>`<button class="chip" data-q="${esc(t)}">${esc(t)}</button>`).join('')}${QA.msgs.length?'<button class="chip" id="gfull">Abrir el chat completo</button>':''}</div>`}
- ${QA.left!=null?`<p class="mut" style="font-size:12.5px;text-align:center;margin:8px 0 0">Te quedan ${QA.left} mensajes con IA hoy</p>`:''}${SRC?`<p class="vnote">Toca el micrófono para preguntar hablando: Guerson te responderá en voz alta.</p>`:''}`;
+ ${QA.left!=null?`<p class="mut" style="font-size:12.5px;text-align:center;margin:8px 0 0">Te quedan ${QA.left} mensajes con IA hoy</p>`:''}${SRC?`<p class="vnote">Toca el micrófono para preguntar hablando.${HASTTS?' Guerson te responderá en voz alta.':''}</p>`:''}`;
  bindSpk(bd,QA.msgs);
  bd.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>ask(b.dataset.q));
  if($('gfull'))$('gfull').onclick=()=>{GZ.mode='chat';GZ.scn=null;GZ.msgs=QA.msgs.filter(m=>!m.local&&!m.err).map(m=>({role:m.role,text:m.text}));closeG();go('guerson')};
