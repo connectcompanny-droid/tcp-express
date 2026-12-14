@@ -209,6 +209,15 @@ body.auth #top,body.auth #nav{display:none}
 .facts .acts button{min-height:40px;padding:0 12px;border-radius:12px;font-weight:900;font-size:14px;border:2px solid var(--line);background:var(--card)}
 .facts .acts .y{background:var(--ok);border-color:var(--ok);color:#fff}.facts .acts .n{color:var(--bad)}
 .hid{filter:blur(6px);user-select:none;pointer-events:none}
+
+/* ---- Voz con Guerson */
+.composer .mic{background:var(--card);color:var(--sky);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.composer .mic svg{width:24px;height:24px}
+.composer .mic.on{background:var(--bad);border-color:var(--bad);color:#fff;box-shadow:0 4px 0 var(--badd);animation:mpulse 1.2s ease-in-out infinite}
+@keyframes mpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.bub .spk{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:4px 10px;border-radius:10px;border:2px solid var(--line);font-size:13px;font-weight:900;color:var(--sky);background:var(--card)}
+.bub .spk svg{width:16px;height:16px}.bub .spk.on{background:var(--sky);border-color:var(--sky);color:#fff}
+.vnote{font-size:12.5px;text-align:center;color:var(--mut);margin:6px 0 0}
 /* ---- Guerson: personaje, tour y asistente flotante */
 .gmo{display:block;flex:none}
 .gmo .eye{transform-box:fill-box;transform-origin:center;animation:gblink 4.5s infinite}
@@ -423,13 +432,13 @@ function guersonView(mode){
   }
   const sug=GZ.mode==='chat'&&!GZ.msgs.length?`<div class="sug">${['¿Qué es el modelo SHELL?','Explícame las clases de fuego','¿Qué hago en una despresurización?','¿Qué anexos de la OACI entran en el examen?'].map(t=>`<button class="chip" data-sg="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:'';
   $('app').innerHTML=head+(GZ.mode==='rol'?`<div class="card" style="margin-top:6px"><span class="tag" style="color:#6c63ff">Situación</span><div style="font-weight:800">${esc(GZ.scn)}</div><button class="chip" id="gx" style="margin-top:8px">Cambiar de situación</button></div>`:'')+
-   `<div class="msgs" id="ms">${GZ.mode==='chat'&&!GZ.msgs.length?`<div class="bub g">¡Hola${S.name?', '+esc(S.name.split(' ')[0]):''}! Soy Guerson. Pregúntame cualquier duda del temario de TCP y te la explico con ejemplos.</div>`:''}${GZ.msgs.filter(m=>!m.hidden).map(m=>`<div class="bub ${m.role==='user'?'me':'g'}">${fmt(m.text)}</div>`).join('')}${GZ.busy?'<div class="bub g typing">Guerson está escribiendo…</div>':''}</div>${sug}
-   <form class="composer" id="cf"><input class="search" id="ci" maxlength="800" placeholder="${GZ.mode==='rol'?'¿Qué haces como TCP?':'Escribe tu pregunta…'}" autocomplete="off" aria-label="Mensaje para Guerson"><button aria-label="Enviar">➤</button></form>
+   `<div class="msgs" id="ms">${GZ.mode==='chat'&&!GZ.msgs.length?`<div class="bub g">¡Hola${S.name?', '+esc(S.name.split(' ')[0]):''}! Soy Guerson. Pregúntame cualquier duda del temario de TCP y te la explico con ejemplos.</div>`:''}${GZ.msgs.map((m,i)=>m.hidden?'':`<div class="bub ${m.role==='user'?'me':'g'}">${fmt(m.text)}${m.role!=='user'&&!m.err?spkBtn('z-'+i):''}</div>`).join('')}${GZ.busy?'<div class="bub g typing">Guerson está escribiendo…</div>':''}</div>${sug}
+   <form class="composer" id="cf"><input class="search" id="ci" maxlength="800" placeholder="${GZ.mode==='rol'?'¿Qué haces como TCP?':'Escribe o habla…'}" autocomplete="off" aria-label="Mensaje para Guerson">${micBtn('cmic')}<button aria-label="Enviar">➤</button></form>
    ${GZ.left!=null?`<p class="mut" style="font-size:12.5px;text-align:center;margin:0">Te quedan ${GZ.left} mensajes hoy</p>`:''}`;
   bindG();
   if($('gx'))$('gx').onclick=()=>{GZ.scn=null;GZ.msgs=[];guersonView()};
   document.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>send(b.dataset.sg));
-  $('cf').onsubmit=e=>{e.preventDefault();const t=$('ci').value.trim();if(t)send(t)};
+  $('cf').onsubmit=e=>{e.preventDefault();const t=$('ci').value.trim();if(t){VASK=false;send(t)}};if($('cmic'))$('cmic').onclick=()=>listen($('cmic'),$('ci'),t=>send(t));bindSpk($('app'),GZ.msgs);
   const ms=$('ms');if(ms&&GZ.msgs.length)ms.lastElementChild.scrollIntoView({block:'end'});
 }
 function bindG(){document.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{if(b.dataset.gm!==GZ.mode){GZ.msgs=[];GZ.scn=null}guersonView(b.dataset.gm)})}
@@ -437,7 +446,7 @@ async function send(text,hidden){
   if(GZ.busy)return;GZ.msgs.push({role:'user',text,hidden:!!hidden});GZ.busy=true;guersonView();
   try{const r=await guerson('chat',{mode:GZ.mode,scenario:GZ.scn,messages:GZ.msgs.filter(m=>!m.err).map(m=>({role:m.role,text:m.text}))});GZ.msgs.push({role:'model',text:r.text});GZ.left=r.left}
   catch(e){GZ.msgs[GZ.msgs.length-1].err=true;GZ.msgs.push({role:'model',text:gErr(e),err:true})}
-  GZ.busy=false;if((location.hash.slice(1)||'')==='guerson')guersonView();
+  GZ.busy=false;if((location.hash.slice(1)||'')==='guerson')guersonView();if(VASK){VASK=false;const i=GZ.msgs.length-1,l=GZ.msgs[i];if(l&&!l.err){speak(l.text,null,'z-'+i);if((location.hash.slice(1)||'')==='guerson')guersonView()}}
 }
 let FC={m:0,deck:[],i:0};
 function repasar(m){
@@ -555,6 +564,38 @@ function mapArea(a){const x=mk(a);if(!x)return mapa();const[c,t]=mCount(x),test=
   $('mex').onclick=()=>{x.t.forEach((tp,i)=>{MP.open[`t${a}-${i}`]=1;tp.k.forEach(k=>MP.open[k.id]=1)});keep()};
   $('mcl').onclick=()=>{Object.keys(MP.open).forEach(k=>{if(k.startsWith(`t${a}-`)||k.startsWith(`m${a}-`)||k.startsWith(`rm${a}-`))delete MP.open[k]});keep()};
 }
+
+// ---------- Voz con Guerson (preguntar hablando y escuchar la respuesta)
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+const TTS_URL='';
+const HELPV={'¿Cómo uso la app?':'ayuda_app','¿Cómo gano XP?':'ayuda_xp','¿Cómo consigo el certificado?':'ayuda_cert'};
+const MIC='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>';
+const SPK='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg>';
+let REC=null,VASK=false,SPKID=null;
+const micBtn=id=>SRC?`<button type="button" class="mic" id="${id}" aria-label="Preguntar hablando">${MIC}</button>`:'';
+function helpIntent(t){const x=t.toLowerCase();if(x.split(/\s+/).length>16)return null;
+  if(/certificad/.test(x))return'¿Cómo consigo el certificado?';
+  if(/\bxp\b|puntos|experiencia|subir de nivel/.test(x))return'¿Cómo gano XP?';
+  if(/(c[oó]mo).*(us[oa]|funciona|empiezo|empezar).*(app|aplicaci|plataforma|curso)|tutorial/.test(x))return'¿Cómo uso la app?';return null}
+function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}try{if(VO)VO.pause()}catch(e){}SPKID=null;document.querySelectorAll('.spk.on').forEach(b=>b.classList.remove('on'))}
+const speechText=t=>String(t).replace(/\*\*/g,'').replace(/^\s*[•*-]\s*/gm,'').replace(/([.!?:;])\s*\n+/g,'$1 ').replace(/\n+/g,'. ').replace(/\s+/g,' ').slice(0,900);
+function devVoice(text,done){if(!('speechSynthesis' in window)){done&&done();return}const u=new SpeechSynthesisUtterance(speechText(text));u.lang='es-ES';
+  const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang)),pick=vs.find(v=>/es-ES/i.test(v.lang)&&/google|natural|neural|premium|enhanced/i.test(v.name))||vs.find(v=>/es-ES/i.test(v.lang))||vs[0];if(pick)u.voice=pick;u.rate=1.03;u.onend=u.onerror=()=>done&&done();speechSynthesis.speak(u)}
+async function speak(text,clip,id){stopSpeak();SPKID=id||null;const mark=()=>{const b=id&&document.querySelector(`[data-spk="${id}"]`);if(b)b.classList.add('on')},end=()=>{const b=id&&document.querySelector(`[data-spk="${id}"]`);if(b)b.classList.remove('on');SPKID=null};mark();
+  if(clip){VO=new Audio('v/a/'+clip+'.mp3');VO.onended=end;VO.play().catch(end);return}
+  if(TTS_URL&&!TTS_URL.startsWith('/*')){try{const r=await fetch(TTS_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:S.token,text:speechText(text)})});if(r.ok){const b=await r.blob();if(SPKID!==(id||null))return;VO=new Audio(URL.createObjectURL(b));VO.onended=end;await VO.play();return}}catch(e){}}
+  devVoice(text,end)}
+function listen(btn,input,onDone){if(REC){REC.stop();return}stopSpeak();
+  try{REC=new SRC()}catch(e){return}REC.lang='es-ES';REC.interimResults=true;REC.maxAlternatives=1;let fin='',err='';
+  btn.classList.add('on');const ph=input.placeholder;input.placeholder='Te escucho… habla ahora';input.value='';
+  REC.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;input.value=t;fin=t};
+  REC.onerror=e=>{err=e.error};
+  REC.onend=()=>{btn.classList.remove('on');REC=null;input.placeholder=ph;
+    if(err==='not-allowed'||err==='service-not-allowed'){alert2('Para hablar con Guerson, permite el uso del micrófono en tu navegador.');return}
+    if(fin.trim()){input.value='';VASK=true;onDone(fin.trim())}};
+  try{REC.start()}catch(e){btn.classList.remove('on');REC=null}}
+const spkBtn=(id,clip)=>`<br><button class="spk ${SPKID===id?'on':''}" data-spk="${id}" ${clip?`data-clip="${clip}"`:''} aria-label="Escuchar la respuesta">${SPK} Escuchar</button>`;
+function bindSpk(root,list){root.querySelectorAll('[data-spk]').forEach(b=>b.onclick=()=>{const id=b.dataset.spk;if(SPKID===id){stopSpeak();return}const m=list[+id.split('-')[1]];if(m||b.dataset.clip)speak(m?m.text:'',b.dataset.clip,id)})}
 // ---------- Quiz del examen (página de inicio)
 const ZDEF={on:true,n:20,mins:20,areas:[1,2,3,4,5,6,7,8]};
 const zcfg=()=>{const c=Object.assign({},ZDEF,D.zcfg||{});c.areas=(c.areas||[]).filter(a=>D.zq.some(q=>q[5]===a));if(!c.areas.length)c.areas=ZDEF.areas;return c};
@@ -613,35 +654,36 @@ ${wave?`<g class="hand"><path d="M96 104l8-30" stroke="#1f3b63" stroke-width="11
 // ---------- Guerson: asistente flotante (en cualquier pantalla)
 const APPCTX='Contexto (no lo repitas): estás dentro de la app TCP Express. Pestañas: Inicio (progreso, racha, XP, medallas, puntos débiles), Curso (5 módulos, 11 vídeos de 1 minuto, prueba de 15 preguntas por módulo, simulacro de 100 preguntas y examen cronometrado de 100 min, se aprueba con el 80 %), Repasar (tarjetas de memoria), Glosario, Guerson (chat, situaciones reales y plan de estudio) y Ranking. XP: 20 por vídeo, 10 por cada acierto en el mejor intento de cada módulo, 5 por acierto en el simulacro, 2 por tarjeta dominada. "Mis errores" en Inicio repasa lo fallado. El certificado se descarga al aprobar el simulacro final. Si olvidan la contraseña, la restablece el profesor. Responde breve y en español.';
 const HELP=[
- ['¿Cómo uso la app?','Es muy fácil:\n1. Ve a **Curso** y mira el vídeo de 1 minuto de cada clase.\n2. Al terminar un módulo, haz su **prueba** (15 preguntas, apruebas con el 80 %).\n3. Repasa con las **tarjetas** y el **Glosario**.\n4. Cuando acabes los 5 módulos, haz el **simulacro final** de 100 preguntas.\nY si tienes una duda, pregúntame aquí cuando quieras.'],
- ['¿Cómo gano XP?','Ganas XP así:\n• 20 XP por cada vídeo visto\n• 10 XP por cada acierto en tu mejor intento de cada módulo\n• 5 XP por cada acierto en el simulacro final\n• 2 XP por cada tarjeta que dominas\nCon XP subes de nivel (de Pasajero a Jefe de cabina) y en el **Ranking**.'],
+ ['¿Cómo uso la app?','Es muy fácil:\n1. Ve a **Curso** y mira el vídeo de 1 minuto de cada clase.\n2. Al terminar un módulo, haz su **prueba** (15 preguntas, apruebas con el 80 %).\n3. Repasa con las **tarjetas**, el **organigrama** y el **Glosario**.\n4. Cuando acabes los 5 módulos, haz el **simulacro final** de 100 preguntas.\nY si tienes una duda, pregúntame aquí cuando quieras.'],
+ ['¿Cómo gano XP?','Ganas XP así:\n• 20 XP por cada vídeo visto\n• 10 XP por cada acierto en tu mejor intento de cada módulo\n• 5 XP por cada acierto en el simulacro final\n• 2 XP por cada tarjeta o concepto que dominas\nCon XP subes de nivel (de Pasajero a Jefe de cabina) y en el **Ranking**.'],
  ['¿Cómo consigo el certificado?','Aprueba el **simulacro final** con el 80 % o más. Después aparece el botón **Descargar mi certificado** en Inicio. Lleva un código que cualquiera puede verificar.'],
  ['Ver el tutorial otra vez',null]
 ];
 let QA={msgs:[],busy:false,left:null};
 function fab(){if($('gfab'))return;const b=document.createElement('button');b.id='gfab';b.setAttribute('aria-label','Pregunta a Guerson');b.innerHTML=mascot(60)+'<span class="dot">?</span>';b.onclick=()=>openG();document.body.append(b)}
 function openG(q){closeG();const m=document.createElement('div');m.id='gpanel';m.innerHTML=`<div class="pn" role="dialog" aria-label="Guerson"><div class="ph">${mascot(46)}<div><h3>Guerson</h3><p class="mut">Tu copiloto · dudas del temario o de la app</p></div><button class="x" id="gcl" aria-label="Cerrar">×</button></div><div class="bd" id="gbd"></div>
- <form class="composer" id="gcf"><input class="search" id="gci" maxlength="800" placeholder="Escribe tu pregunta…" autocomplete="off" aria-label="Mensaje para Guerson"><button aria-label="Enviar">➤</button></form></div>`;
+ <form class="composer" id="gcf"><input class="search" id="gci" maxlength="800" placeholder="Escribe o habla…" autocomplete="off" aria-label="Mensaje para Guerson">${micBtn('gmic')}<button aria-label="Enviar">➤</button></form></div>`;
  document.body.append(m);m.onclick=e=>{if(e.target===m)closeG()};$('gcl').onclick=closeG;
- $('gcf').onsubmit=e=>{e.preventDefault();const t=$('gci').value.trim();if(t){$('gci').value='';ask(t)}};
+ $('gcf').onsubmit=e=>{e.preventDefault();const t=$('gci').value.trim();if(t){$('gci').value='';VASK=false;ask(t)}};if($('gmic'))$('gmic').onclick=()=>listen($('gmic'),$('gci'),t=>ask(t));
  drawQA();if(q)ask(q);else setTimeout(()=>{const i=$('gci');if(i&&matchMedia('(pointer:fine)').matches)i.focus()},50)}
-function closeG(){const m=$('gpanel');if(m)m.remove()}
+function closeG(){const m=$('gpanel');if(m){m.remove();if(REC)REC.abort();stopSpeak()}}
 function drawQA(){const bd=$('gbd');if(!bd)return;const nm=S.name?', '+esc(S.name.split(' ')[0]):'';
- bd.innerHTML=`<div class="msgs"><div class="bub g">¡Hola${nm}! Soy Guerson ✈️ Te ayudo con el temario de TCP y con cualquier duda de cómo usar la app. ¿Qué necesitas?</div>${QA.msgs.map(m=>`<div class="bub ${m.role==='user'?'me':'g'}">${fmt(m.text)}</div>`).join('')}${QA.busy?'<div class="bub g typing">Guerson está escribiendo…</div>':''}</div>
+ bd.innerHTML=`<div class="msgs"><div class="bub g">¡Hola${nm}! Soy Guerson ✈️ Te ayudo con el temario de TCP y con cualquier duda de cómo usar la app. ¿Qué necesitas?${spkBtn('q-h','hola_voz')}</div>${QA.msgs.map((m,i)=>`<div class="bub ${m.role==='user'?'me':'g'}">${fmt(m.text)}${m.role!=='user'&&!m.err?spkBtn('q-'+i,m.clip):''}</div>`).join('')}${QA.busy?'<div class="bub g typing">Guerson está escribiendo…</div>':''}</div>
  ${QA.busy?'':`<div class="sug">${(QA.msgs.length?[]:['¿Qué es el modelo SHELL?','¿Qué hago en una despresurización?']).concat(HELP.map(h=>h[0])).map(t=>`<button class="chip" data-q="${esc(t)}">${esc(t)}</button>`).join('')}${QA.msgs.length?'<button class="chip" id="gfull">Abrir el chat completo</button>':''}</div>`}
- ${QA.left!=null?`<p class="mut" style="font-size:12.5px;text-align:center;margin:8px 0 0">Te quedan ${QA.left} mensajes con IA hoy</p>`:''}`;
+ ${QA.left!=null?`<p class="mut" style="font-size:12.5px;text-align:center;margin:8px 0 0">Te quedan ${QA.left} mensajes con IA hoy</p>`:''}${SRC?`<p class="vnote">Toca el micrófono para preguntar hablando: Guerson te responderá en voz alta.</p>`:''}`;
+ bindSpk(bd,QA.msgs);
  bd.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>ask(b.dataset.q));
  if($('gfull'))$('gfull').onclick=()=>{GZ.mode='chat';GZ.scn=null;GZ.msgs=QA.msgs.filter(m=>!m.local&&!m.err).map(m=>({role:m.role,text:m.text}));closeG();go('guerson')};
  bd.scrollTop=bd.scrollHeight}
-async function ask(t){if(QA.busy)return;const h=HELP.find(x=>x[0]===t);
+async function ask(t){if(QA.busy)return;const hi=helpIntent(t);let h=HELP.find(x=>x[0]===t)||(hi&&HELP.find(x=>x[0]===hi));
  if(h&&!h[1]){closeG();go('inicio');setTimeout(tour,250);return}
  QA.msgs.push({role:'user',text:t,local:!!h});
- if(h){QA.msgs.push({role:'model',text:h[1],local:true});drawQA();return}
+ if(h){QA.msgs.push({role:'model',text:h[1],local:true,clip:HELPV[h[0]]});drawQA();if(VASK){VASK=false;speak(h[1],HELPV[h[0]],'q-'+(QA.msgs.length-1));drawQA()}return}
  QA.busy=true;drawQA();
  const hist=QA.msgs.filter(m=>!m.local&&!m.err).slice(-10).map(m=>({role:m.role,text:m.text}));
  try{const r=await guerson('chat',{mode:'chat',messages:[{role:'user',text:APPCTX},{role:'model',text:'Entendido.'},...hist]});QA.msgs.push({role:'model',text:r.text});QA.left=r.left}
  catch(e){QA.msgs[QA.msgs.length-1].err=true;QA.msgs.push({role:'model',text:gErr(e),err:true})}
- QA.busy=false;drawQA()}
+ QA.busy=false;drawQA();if(VASK){VASK=false;const l=QA.msgs[QA.msgs.length-1];if(l&&!l.err){speak(l.text,null,'q-'+(QA.msgs.length-1));drawQA()}}}
 
 // ---------- Guerson: tutorial de bienvenida
 const TOUR=[
@@ -676,7 +718,7 @@ function endTour(){const t=$('tour');if(t){removeEventListener('keydown',t._k);r
 const TABS={inicio,curso,repasar:()=>repasar(),glosario,ranking,guerson:()=>guersonView()};
 function go(h){closeSheet();closeG();if(location.hash.slice(1)===h)route();else location.hash=h}
 function route(){
-  closeSheet();if(typeof closeG==='function')closeG();const h=location.hash.slice(1)||'inicio';let m,tab=h;
+  closeSheet();if(typeof closeG==='function')closeG();if(typeof stopSpeak==='function')stopSpeak();const h=location.hash.slice(1)||'inicio';let m,tab=h;
   if(m=h.match(/^clase-(\d+)$/)){clase(+m[1]);tab='curso'}
   else if(m=h.match(/^prueba-([1-5]|final)$/)){prueba(m[1]==='final'?'final':+m[1]);tab='curso'}
   else if(h==='examen'){prueba('final',true);tab='curso'}
