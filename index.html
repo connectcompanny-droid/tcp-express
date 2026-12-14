@@ -41,7 +41,7 @@ main{max-width:620px;margin:0 auto;padding:16px 16px calc(110px + var(--safe))}
 </style>
 <header id="top"><div class="in">
 <div class="logo"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#1cb0f6"/><path d="M7 18l18-7-6 13-3-5-9-1z" fill="#fff"/><path d="M16 19l3-8" stroke="#1899d6" stroke-width="2"/></svg>TCP Express</div>
-<div class="stat st-fire" title="Racha de días"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z"/></svg><span id="sStreak">0</span></div>
+<button class="stat" id="snd" aria-label="Sonido" title="Sonido de los avisos" style="color:var(--mut)"></button><div class="stat st-fire" title="Racha de días"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z"/></svg><span id="sStreak">0</span></div>
 <div class="stat st-xp" title="Puntos de experiencia"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg><span id="sXp">0</span></div>
 </div></header>
 <main id="app"></main>
@@ -245,7 +245,7 @@ const LEVELS=[[0,'Pasajero'],[150,'Auxiliar en prácticas'],[400,'TCP júnior'],
 function xp(){let x=0;for(const k in S.seen)if(S.seen[k])x+=20;for(const k in S.best)x+=S.best[k]*(k==='final'?5:10);x+=Object.keys(S.known).length*2;return x}
 function level(x){let i=0;LEVELS.forEach((l,j)=>{if(x>=l[0])i=j});const nx=LEVELS[i+1];return{i,name:LEVELS[i][1],next:nx?nx[0]:null,cur:LEVELS[i][0]}}
 function streak(){let n=0,d=new Date();if(!S.days[today()])d.setDate(d.getDate()-1);for(;;){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(S.days[k]){n++;d.setDate(d.getDate()-1)}else break}return n}
-function gain(){const x=xp(),d=x-(S.lastXp||0);if(d>0){S.days[today()]=1;S.xpDay[today()]=(S.xpDay[today()]||0)+d}S.lastXp=x;save();top();pushRank()}
+function gain(){const x=xp(),d=x-(S.lastXp||0);if(d>0&&level(x).i>level(S.lastXp||0).i&&S.token)setTimeout(()=>say('nivel',true),400);if(d>0){S.days[today()]=1;S.xpDay[today()]=(S.xpDay[today()]||0)+d}S.lastXp=x;save();top();pushRank()}
 function top(){$('sStreak').textContent=streak();$('sXp').textContent=xp()}
 const BADGES=[
  ['Despegue','Ver tu primer vídeo',()=>Object.values(S.seen).some(Boolean),'#1cb0f6','M4 16l16-7-5 11-3-4z'],
@@ -308,7 +308,7 @@ function clase(id){
    <button class="btn ${S.seen[id]?'ghost':'ok'}" id="mk">${S.seen[id]?'Clase completada ✓':'Marcar como vista · +20 XP'}</button>
    ${nx&&nx.module===v.module?`<button class="btn" id="nx">Siguiente clase</button>`:`<button class="btn sun" id="nx">Hacer la prueba del módulo</button>`}</div>`;
   $('bk').onclick=()=>go('curso');
-  const mark=()=>{if(!S.seen[id]){S.seen[id]=true;gain();const b=$('mk');b.className='btn ghost';b.textContent='Clase completada ✓';confetti(40)}};
+  const mark=()=>{if(!S.seen[id]){S.seen[id]=true;gain();const b=$('mk');b.className='btn ghost';b.textContent='Clase completada ✓';confetti(40);say('clase')}};
   $('mk').onclick=mark;
   $('vd').addEventListener('timeupdate',e=>{const el=e.target;if(el.duration&&el.currentTime/el.duration>.85)mark()});
   $('nx').onclick=()=>go(nx&&nx.module===v.module?'clase-'+nx.id:'prueba-'+v.module);
@@ -349,7 +349,7 @@ function tick(){const r=Math.max(0,Q.end-Date.now()),el=$('tm');if(el){const m=M
 function closeSheet(){const s=$('sheet');if(s)s.remove()}
 function result(){
   clearInterval(TMR);if(Q.id==='quiz')return zresult();
-  if(Q.id==='errores'){gain();const left=errIds().length;$('app').innerHTML=`<div class="res"><svg class="trophy" viewBox="0 0 24 24"><path fill="#58cc02" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><h1>Has corregido ${Q.score} de ${Q.qs.length}</h1><p class="mut">${left?'Te quedan '+left+' preguntas por corregir.':'¡No te queda ningún error pendiente!'}</p>${left?'<button class="btn" id="again">Seguir repasando</button>':''}<button class="btn ghost" id="home">Volver al inicio</button></div>`;if(!left)confetti(80);if($('again'))$('again').onclick=()=>prueba('errores');$('home').onclick=()=>go('inicio');scrollTo(0,0);return}
+  if(Q.id==='errores'){gain();const left=errIds().length;$('app').innerHTML=`<div class="res"><svg class="trophy" viewBox="0 0 24 24"><path fill="#58cc02" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><h1>Has corregido ${Q.score} de ${Q.qs.length}</h1><p class="mut">${left?'Te quedan '+left+' preguntas por corregir.':'¡No te queda ningún error pendiente!'}</p>${left?'<button class="btn" id="again">Seguir repasando</button>':''}<button class="btn ghost" id="home">Volver al inicio</button></div>`;if(!left){confetti(80);say('errores_ok')}if($('again'))$('again').onclick=()=>prueba('errores');$('home').onclick=()=>go('inicio');scrollTo(0,0);return}
   const n=Q.qs.length,pct=Math.round(100*Q.score/n),ok=pct>=PASS*100,prev=S.best[Q.id],before=xp();
   if(prev==null||Q.score>prev)S.best[Q.id]=Q.score;gain();const won=xp()-before;
   const mins=Math.max(1,Math.round((Date.now()-Q.t0)/60000));
@@ -359,7 +359,7 @@ function result(){
    ${ok&&Q.id==='final'?`<button class="btn sun" id="cert">Descargar mi certificado</button>`:''}
    <button class="btn" id="again">Repetir</button><button class="btn ghost" id="home">Volver al curso</button>
    ${Q.wrong.length?`<div class="rev"><h2 class="sec-t">Repasa tus fallos (${Q.wrong.length})</h2>${Q.wrong.map(w=>`<div><b>${esc(w.q)}</b><br><span style="color:var(--okd)">✓ ${esc(w.opts.find(o=>o.ok).t)}</span><br><span class="mut">${esc(w.exp)}</span></div>`).join('')}</div>`:''}</div>`;
-  if(ok)confetti(120);
+  if(ok)confetti(120);say(ok?(Q.id==='final'?'final_ok':'modulo_ok'):'modulo_ko');
   $('again').onclick=()=>prueba(Q.id,!!Q.end);$('home').onclick=()=>go('curso');if($('cert'))$('cert').onclick=cert;scrollTo(0,0);
 }
 const SCN=['Un pasajero se niega a poner el móvil en modo avión y empieza a gritar a otros pasajeros.','Una pasajera se desmaya en el pasillo durante el servicio de bebidas.','Sale humo por debajo de la puerta de un lavabo en pleno vuelo.','La powerbank de un pasajero empieza a echar humo en su bolsillo del asiento.','Encuentras una bolsa sin dueño con cables visibles debajo de un asiento.','Despresurización a 35.000 pies: caen las máscaras de oxígeno.','Un pasajero de la fila de emergencia no quiere colaborar ni escuchar las instrucciones.','Un adulto se atraganta con comida y no puede toser.'];
@@ -477,6 +477,13 @@ function alert2(t){const m=document.createElement('div');m.className='modal';m.i
 function confetti(n){const c=document.createElement('div');c.className='conf';const cols=['#1cb0f6','#ffc800','#58cc02','#ff5c8a','#ff9600'];for(let i=0;i<n;i++){const p=document.createElement('i');p.style.left=Math.random()*100+'%';p.style.background=cols[i%5];p.style.animationDelay=Math.random()*.6+'s';p.style.animationDuration=1.8+Math.random()*1.4+'s';c.append(p)}document.body.append(c);setTimeout(()=>c.remove(),3600)}
 
 
+
+// ---------- Avisos con voz
+let SND=true;try{SND=localStorage.getItem('tcpx-snd')!=='0'}catch(e){}
+let VO=null,VQ=null;
+function sndIcon(){const b=$('snd');if(!b)return;b.innerHTML=SND?'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>':'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9zm18.7 1.3-1.4-1.4L18 11.2l-2.3-2.3-1.4 1.4 2.3 2.3-2.3 2.3 1.4 1.4 2.3-2.3 2.3 2.3 1.4-1.4-2.3-2.3z"/></svg>';b.setAttribute('aria-pressed',SND?'true':'false');b.title=SND?'Silenciar avisos de voz':'Activar avisos de voz'}
+function say(k,after){if(!SND)return;if(after&&VO&&!VO.ended&&!VO.paused){VQ=k;return}try{if(VO)VO.pause();VO=new Audio('v/a/'+k+'.mp3');VO.onended=()=>{if(VQ){const q=VQ;VQ=null;say(q)}};VO.play().catch(()=>{})}catch(e){}}
+setTimeout(()=>{sndIcon();const b=$('snd');if(b)b.onclick=()=>{SND=!SND;try{localStorage.setItem('tcpx-snd',SND?'1':'0')}catch(e){}if(!SND&&VO)VO.pause();sndIcon()}},0);
 // ---------- Quiz del examen (página de inicio)
 const ZDEF={on:true,n:20,mins:20,areas:[1,2,3,4,5,6,7,8]};
 const zcfg=()=>{const c=Object.assign({},ZDEF,D.zcfg||{});c.areas=(c.areas||[]).filter(a=>D.zq.some(q=>q[5]===a));if(!c.areas.length)c.areas=ZDEF.areas;return c};
@@ -501,7 +508,7 @@ async function zresult(){
    ${weak&&!Q.area?`<button class="btn sun" data-go="quiz-${weak.ar[0]}">Practicar ${esc(weak.ar[1])}</button>`:''}
    <button class="btn" id="again">${Q.area?'Otra práctica':'Repetir el quiz'}</button><button class="btn ghost" id="home">Volver al inicio</button>
    ${Q.wrong.length?`<div class="rev"><h2 class="sec-t">Repasa tus fallos (${Q.wrong.length})</h2>${Q.wrong.map(w=>`<div><b>${esc(w.q)}</b><br><span style="color:var(--okd)">✓ ${esc(w.opts.find(o=>o.ok).t)}</span><br><span class="mut">${esc(w.exp)}</span></div>`).join('')}<p class="mut" style="font-size:13.5px">Estas preguntas también aparecen en "Mis errores".</p></div>`:''}</div>`;
-  if(ok)confetti(120);const area=Q.area;
+  if(ok)confetti(120);say(ok?'quiz_ok':'quiz_ko');const area=Q.area;
   $('again').onclick=()=>zquiz(area);$('home').onclick=()=>go('inicio');document.querySelectorAll('#app [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));scrollTo(0,0);
   if(!area){try{const r=await rpc('tcp_quiz_submit',{p_token:S.token,p_score:Q.score,p_total:n,p_areas:ar,p_secs:secs});if(S.zq&&r.best>S.zq.best){S.zq.best=r.best;save()}const el=$('zsv');if(el)el.textContent=`Resultado guardado. Tu mejor nota: ${r.best} % en ${r.count} ${r.count==1?'intento':'intentos'}. Tu profesor puede verlo.`}catch(e){const el=$('zsv');if(el)el.textContent='No se pudo guardar en la nube, pero queda en tu móvil.'}}
 }
@@ -632,7 +639,7 @@ function authScreen(mode){
 }
 async function start(r){document.body.classList.remove('auth');S.token=r.token;S.user=r.username;S.name=r.name;merge(r.state);
   if(!('class_code' in r)){try{const x=await rpc('tcp_session',{p_token:r.token});if(x)r=x}catch(e){}}S.classCode=r.class_code||'';S.className=r.class_name||'';await loadExtra();S.lastXp=xp();save();route();
-  let seenT=false;try{seenT=!!localStorage.getItem(tourKey())}catch(e){}if(!seenT)setTimeout(()=>{if(!$('tour'))tour()},500);
+  let seenT=false;try{seenT=!!localStorage.getItem(tourKey())}catch(e){}if(!seenT)setTimeout(()=>{if(!$('tour')){tour();say('bienvenida')}},500);
   clearTimeout(syncT);rpc('tcp_save',{p_token:S.token,p_state:cloudState(),p_xp:xp()}).catch(()=>{})}
 (async()=>{
   if(!S.token){authScreen();return}
