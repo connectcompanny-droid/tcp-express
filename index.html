@@ -67,8 +67,8 @@ main{max-width:620px;margin:0 auto;padding:16px 16px calc(110px + var(--safe))}
 .hero .lvl{display:inline-block;margin-top:12px;background:rgba(255,255,255,.22);border-radius:30px;padding:4px 12px;font-weight:900;font-size:14px}
 .ring{width:110px;height:110px;position:relative}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-weight:900;font-size:22px;line-height:1}
-.ring b small{display:block;font-size:11px;font-weight:800;opacity:.9;margin-top:3px}
+.ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:24px;line-height:1}
+.ring b small{display:block;max-width:64px;font-size:11.5px;font-weight:800;line-height:1.15;opacity:.95;margin-top:4px}
 .cont{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;cursor:pointer;text-align:left;width:100%}
 .cont img{width:96px;height:128px;object-fit:cover;border-radius:14px;background:#0b2f57}
 .cont h3{font-size:19px;margin-top:4px}
@@ -299,7 +299,7 @@ function inicio(){
   $('app').innerHTML=`<section class="hero"><div><h1>¡Hola${S.name?', '+esc(S.name):''}!</h1><p>${L.next?`Te faltan ${L.next-x} XP para ser <b>${LEVELS[L.i+1][1]}</b>.`:'Has llegado al nivel máximo.'}</p>
     <span class="lvl">Nivel ${L.i+1} · ${L.name}</span>
     <div class="pbar" style="margin-top:12px;background:rgba(255,255,255,.25)"><i style="width:${pct*100}%;background:var(--sun)"></i></div></div>
-    <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="9"/><circle cx="50" cy="50" r="46" fill="none" stroke="#ffc800" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-gp)}"/></svg><b>${dx}<small>de ${goal} XP hoy</small></b></div></section>
+    <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="9"/><circle cx="50" cy="50" r="46" fill="none" stroke="#ffc800" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-gp)}"/></svg><b>${dx}<small>de ${goal} XP<br>hoy</small></b></div></section>
    ${zcard()}
    <button class="card cont" data-goto="mapa" style="grid-template-columns:56px minmax(0,1fr)"><div style="width:56px;height:56px;border-radius:18px;background:#2b3440;box-shadow:0 4px 0 #11181f;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="30" height="30"><path fill="#fff" d="M10 3h4v4h-1v3h6v4h1v4h-4v-4h1v-2h-4v2h1v4h-4v-4h1v-2H7v2h1v4H4v-4h1v-4h6V7h-1z"/></svg></div><div><span class="tag" style="color:var(--mut)">Organigrama</span><h3>Todo el temario de un vistazo</h3><p class="mut" style="margin:4px 0 0">8 áreas ordenadas en esquema · ${D.map.reduce((a,x)=>a+mCount(x)[0],0)}/${D.map.reduce((a,x)=>a+mCount(x)[1],0)} conceptos</p></div></button>
    <div class="card gask">${mascot(64,true)}<div><b>¿Tienes una duda?</b><div class="mut" style="font-size:14px">Pregúntale a Guerson, tu copiloto con IA.</div><form id="hq"><input class="search" id="hqi" maxlength="800" placeholder="Ej. ¿Qué es una TCP?" autocomplete="off" aria-label="Pregunta para Guerson"><button class="s" aria-label="Preguntar">➤</button></form></div></div>
